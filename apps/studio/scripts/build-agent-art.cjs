@@ -25,6 +25,7 @@ const CHARACTERS = {
   stine: ['Stine the stork', '#F2CBB5'],
   mari: ['Mari the Maraene', '#F6D3A6'],
   klaas: ['Klaas the Klabautermann', '#D8C8A8'],
+  einar: ['Einar the fishing robot', '#D5DDC3'],
 };
 
 const [src, webPublic] = process.argv.slice(2);

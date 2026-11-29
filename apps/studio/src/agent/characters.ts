@@ -28,6 +28,8 @@ import mariTile from '../assets/agents/mari-tile.webp';
 import mariFigure from '../assets/agents/mari-full.webp';
 import klaasTile from '../assets/agents/klaas-tile.webp';
 import klaasFigure from '../assets/agents/klaas-full.webp';
+import einarTile from '../assets/agents/einar-tile.webp';
+import einarFigure from '../assets/agents/einar-full.webp';
 
 const ART: Record<string, [string, string]> = {
   wolke: [wolkeTile, wolkeFigure],
@@ -42,6 +44,7 @@ const ART: Record<string, [string, string]> = {
   stine: [stineTile, stineFigure],
   mari: [mariTile, mariFigure],
   klaas: [klaasTile, klaasFigure],
+  einar: [einarTile, einarFigure],
 };
 
 export interface Character {
@@ -74,6 +77,7 @@ const BASE: Base[] = [
   { id: 'stine', name: 'Stine', species: 'die Störchin', feminine: true, role: 'Post und Zustellung', tagline: 'Bringt alles sicher ans Ziel.', personality: 'standard', color: '#F2CBB5' },
   { id: 'mari', name: 'Mari', species: 'die Maräne', feminine: true, role: 'Tourismus und Ausflüge', tagline: 'Kennt jede Ecke am See.', personality: 'herzlich', color: '#F6D3A6' },
   { id: 'klaas', name: 'Klaas', species: 'der Klabautermann', feminine: false, role: 'Nachtwache und Sicherheit', tagline: 'Hält Wache, wenn alle schlafen.', personality: 'direkt', color: '#D8C8A8' },
+  { id: 'einar', name: 'Einar', species: 'der Angelroboter', feminine: false, role: 'Technik, Reparaturen und Geräte', tagline: 'Repariert fast alles – und angelt in der Pause.', personality: 'locker', color: '#D5DDC3' },
 ];
 
 export const CHARACTERS: Character[] = BASE.map((c) => ({
