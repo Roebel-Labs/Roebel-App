@@ -375,9 +375,9 @@ export default function MarketplaceEditScreen() {
               <View style={styles.fieldSection}>
                 <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>TERMINBUCHUNG</Text>
                 {bookingTypes.length === 0 ? (
-                  <Pressable onPress={() => router.push('/settings/terminbuchung' as any)} accessibilityRole="link">
+                  <Pressable onPress={() => router.push('/settings/verknuepfungen/calendly' as any)} accessibilityRole="link">
                     <Text style={{ fontFamily: 'MonaSans-Regular', fontSize: 14, lineHeight: 20, color: colors.textSecondary }}>
-                      Verbinde Calendly unter Profil → Terminbuchung, dann können Kunden hier direkt einen Termin buchen.
+                      Verbinde Calendly unter Profil → Verknüpfungen, dann können Kunden hier direkt einen Termin buchen.
                     </Text>
                   </Pressable>
                 ) : (

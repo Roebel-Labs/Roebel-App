@@ -11,7 +11,7 @@ function apiBase(): string {
   return env && env.length > 0 ? env.replace(/\/$/, '') : DEFAULT_API_BASE_URL;
 }
 
-async function request<T>(path: string, init?: { method?: string; body?: unknown; timeoutMs?: number }): Promise<{ ok: true; data: T } | { ok: false; status: number; message: string }> {
+async function request<T>(path: string, init?: { method?: string; body?: unknown; timeoutMs?: number }): Promise<{ ok: true; data: T } | { ok: false; status: number; code?: string; message: string }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), init?.timeoutMs ?? 20000); // RN fetch has no timeout
   try {
@@ -21,8 +21,8 @@ async function request<T>(path: string, init?: { method?: string; body?: unknown
       body: init?.body ? JSON.stringify(init.body) : undefined,
       signal: controller.signal,
     });
-    const body = (await res.json().catch(() => null)) as { ok?: boolean; data?: T; message?: string } | null;
-    if (!res.ok || !body?.ok) return { ok: false, status: res.status, message: body?.message ?? 'Etwas ist schiefgelaufen. Bitte versuche es erneut.' };
+    const body = (await res.json().catch(() => null)) as { ok?: boolean; data?: T; code?: string; message?: string } | null;
+    if (!res.ok || !body?.ok) return { ok: false, status: res.status, code: body?.code, message: body?.message ?? 'Etwas ist schiefgelaufen. Bitte versuche es erneut.' };
     return { ok: true, data: body.data as T };
   } catch {
     return { ok: false, status: 0, message: 'Keine Verbindung. Bitte versuche es erneut.' };
@@ -45,6 +45,25 @@ export interface BookingInfo {
   event_types: BookingEventType[];
   event_type: string;
   slots: string[]; // ISO start times, next 14 days
+  access?: CalendlyAccess;
+}
+
+/** What the connected Calendly key may do: read = show free times, write = book directly in the app. */
+export interface CalendlyAccess { read: boolean; write: boolean }
+
+export type ConnectionStatus =
+  | { state: 'none' }
+  | { state: 'ok'; access: CalendlyAccess; eventTypes: BookingEventType[] }
+  | { state: 'no_types'; access?: CalendlyAccess }
+  | { state: 'error' };
+
+/** Live check of a seller's Calendly connection (asks Calendly through the server). */
+export async function fetchConnectionStatus(wallet: string): Promise<ConnectionStatus> {
+  const r = await fetchBookingInfo(wallet, { slots: false });
+  if (r.ok) return { state: 'ok', access: r.data.access ?? { read: true, write: false }, eventTypes: r.data.event_types };
+  if (r.status === 404 && r.code === 'NO_EVENT_TYPES') return { state: 'no_types' };
+  if (r.status === 404) return { state: 'none' };
+  return { state: 'error' };
 }
 
 export function fetchBookingInfo(sellerWallet: string, opts?: { eventType?: string; slots?: boolean }) {
@@ -170,7 +189,7 @@ export const GERMAN_MONTHS = MON;
 
 export function connectCalendly(account: SigningAccount, token: string) {
   availability.delete(account.address.toLowerCase());
-  return postSigned<{ connected: true; event_types: BookingEventType[] }>('/api/booking/settings', account, 'booking_connect', { token: token.trim() }, BOOKING_SCOPE);
+  return postSigned<{ connected: true; access: CalendlyAccess; event_types: BookingEventType[] }>('/api/booking/settings', account, 'booking_connect', { token: token.trim() }, BOOKING_SCOPE);
 }
 
 export function disconnectCalendly(account: SigningAccount) {

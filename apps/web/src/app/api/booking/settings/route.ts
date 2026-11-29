@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { failResponse, jsonFail, jsonOk, verifySignedRequest } from "@/lib/signed-request/verify";
 import { BOOKING_SCOPE, type BookingAction } from "@/lib/signed-request/message";
-import { CalendlyError, activeEventTypes, type SellerConfig } from "@/lib/booking/calendly";
+import { CalendlyError, activeEventTypes, tokenAccess, type SellerConfig } from "@/lib/booking/calendly";
 
 export const dynamic = "force-dynamic";
 const ACTIONS: readonly BookingAction[] = ["booking_connect", "booking_disconnect"];
@@ -66,6 +66,7 @@ export async function POST(request: NextRequest) {
   if (error) return jsonFail(500, "DB_ERROR", "Konnte nicht gespeichert werden.");
   return jsonOk({
     connected: true,
+    access: tokenAccess(token),
     event_types: types.map((t) => ({ uri: t.uri, name: t.name, duration: t.duration, description: t.description, location_kind: t.location_kind, question: t.question })),
   });
 }

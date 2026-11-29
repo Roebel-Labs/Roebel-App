@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { jsonOk, jsonFail } from "@/lib/signed-request/verify";
 import { sharedLimiters } from "@/lib/rate-limit/server";
 import { MINUTE_MS, takeAll } from "@/lib/rate-limit";
-import { activeEventTypes, availableTimes, sellerConfig } from "@/lib/booking/calendly";
+import { activeEventTypes, availableTimes, sellerConfig, tokenAccess } from "@/lib/booking/calendly";
 
 export const dynamic = "force-dynamic";
 const limiters = sharedLimiters([{ name: "booking-read-ip", limit: 60, windowMs: MINUTE_MS }]);
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!cfg) return jsonFail(404, "NOT_FOUND", "Keine Terminbuchung verfügbar.");
   try {
     const types = await activeEventTypes(cfg);
-    if (types.length === 0) return jsonFail(404, "NOT_FOUND", "Gerade keine Termine buchbar.");
+    if (types.length === 0) return jsonFail(404, "NO_EVENT_TYPES", "Gerade keine Termine buchbar.");
     const wanted = request.nextUrl.searchParams.get("event_type");
     const et = types.find((t) => t.uri === wanted) ?? types[0];
     const slots = request.nextUrl.searchParams.get("slots") === "0" ? [] : (await availableTimes(cfg, et.uri, 14)).map((s) => s.start_time);
@@ -30,6 +30,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       event_types: types.map((t) => ({ uri: t.uri, name: t.name, duration: t.duration, description: t.description, location_kind: t.location_kind, question: t.question })),
       event_type: et.uri,
       slots,
+      access: tokenAccess(cfg.calendly_token),
     });
   } catch (err) {
     console.error("[booking] read", err);

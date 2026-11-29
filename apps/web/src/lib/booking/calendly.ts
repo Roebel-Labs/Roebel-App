@@ -23,6 +23,21 @@ export async function sellerConfig(admin: SupabaseClient, wallet: string): Promi
   return (data as SellerConfig | null) ?? null;
 }
 
+/** What a Calendly personal access token may do, from its JWT "scope" claim (the API still has the final say). */
+export function tokenAccess(token: string): { read: boolean; write: boolean } {
+  try {
+    const part = token.split(".")[1] ?? "";
+    const json = JSON.parse(Buffer.from(part.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8")) as { scope?: unknown };
+    const scopes = new Set(typeof json.scope === "string" ? json.scope.split(/\s+/) : []);
+    return {
+      read: scopes.has("event_types:read") && scopes.has("availability:read"),
+      write: scopes.has("scheduled_events:write"),
+    };
+  } catch {
+    return { read: false, write: false };
+  }
+}
+
 export class CalendlyError extends Error {
   constructor(public status: number, public body: unknown) {
     super(`calendly ${status}`);
