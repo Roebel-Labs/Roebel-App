@@ -3,24 +3,27 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import BottomDrawer from '@/components/BottomDrawer';
 import { useTheme } from '@/context/ThemeContext';
-import { SUB_TYPE_EMOJI, SUB_TYPE_LABELS, type Account } from '@/lib/types';
+import { Ionicons } from '@expo/vector-icons';
+import { SUB_TYPE_EMOJI, SUB_TYPE_LABELS } from '@/lib/types';
+import type { SwitchTarget } from '@/lib/account-switch-flow';
 
 type Props = {
   visible: boolean;
   onClose: () => void;
-  accounts: Account[];
-  activeAccountId: string | null;
+  /** Rows from switchTargets(): the personal account twice (Persönlich + Anbieter), then orgs. */
+  targets: SwitchTarget[];
+  activeKey: string | null;
   personalAvatarUrl: string | null;
   personalName: string | null;
-  onSelect: (accountId: string) => void;
+  onSelect: (key: string) => void;
   onLogout: () => void;
 };
 
 export default function AccountSwitchSheet({
   visible,
   onClose,
-  accounts,
-  activeAccountId,
+  targets,
+  activeKey,
   personalAvatarUrl,
   personalName,
   onSelect,
@@ -40,11 +43,11 @@ export default function AccountSwitchSheet({
       <Text style={[styles.title, { color: colors.textPrimary }]}>Account wechseln</Text>
 
       <ScrollView style={styles.list} contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
-        {accounts.map((acc) => (
+        {targets.map((t) => (
           <AccountRow
-            key={acc.id}
-            account={acc}
-            isActive={acc.id === activeAccountId}
+            key={t.key}
+            target={t}
+            isActive={t.key === activeKey}
             personalAvatarUrl={personalAvatarUrl}
             personalName={personalName}
             onSelect={handleSelect}
@@ -65,26 +68,32 @@ export default function AccountSwitchSheet({
  * open, and RN's Image re-decoded each avatar during the slide-in animation.
  */
 const AccountRow = memo(function AccountRow({
-  account: acc,
+  target,
   isActive,
   personalAvatarUrl,
   personalName,
   onSelect,
 }: {
-  account: Account;
+  target: SwitchTarget;
   isActive: boolean;
   personalAvatarUrl: string | null;
   personalName: string | null;
-  onSelect: (accountId: string) => void;
+  onSelect: (key: string) => void;
 }) {
   const { colors } = useTheme();
+  const acc = target.account;
+  const creator = target.creator;
   const isPersonal = acc.account_type === 'personal';
   const emoji = isPersonal ? '👤' : (acc.sub_type && SUB_TYPE_EMOJI[acc.sub_type]) || '🏢';
-  const typeLabel = isPersonal ? 'Persönlich' : (acc.sub_type && SUB_TYPE_LABELS[acc.sub_type]) || 'Organisation';
+  const typeLabel = creator
+    ? 'Anbieter · Dashboard & Chats'
+    : isPersonal
+      ? 'Persönlich'
+      : (acc.sub_type && SUB_TYPE_LABELS[acc.sub_type]) || 'Organisation';
   const avatar = isPersonal ? personalAvatarUrl : acc.avatar_url || acc.cover_url;
   const name = isPersonal ? personalName || acc.name : acc.name;
   const pending = !isPersonal && !acc.is_verified;
-  const handlePress = useCallback(() => onSelect(acc.id), [onSelect, acc.id]);
+  const handlePress = useCallback(() => onSelect(target.key), [onSelect, target.key]);
 
   return (
     <Pressable
@@ -98,19 +107,26 @@ const AccountRow = memo(function AccountRow({
         isActive && { backgroundColor: colors.primaryLight },
       ]}
     >
-      {avatar ? (
-        <Image
-          source={{ uri: avatar }}
-          style={[styles.avatar, { backgroundColor: colors.surfaceSecondary }]}
-          contentFit="cover"
-          cachePolicy="memory-disk"
-          recyclingKey={avatar}
-        />
-      ) : (
-        <View style={[styles.avatar, styles.emojiWrap, { backgroundColor: colors.surfaceSecondary }]}>
-          <Text style={styles.emoji}>{emoji}</Text>
-        </View>
-      )}
+      <View>
+        {avatar ? (
+          <Image
+            source={{ uri: avatar }}
+            style={[styles.avatar, { backgroundColor: colors.surfaceSecondary }]}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            recyclingKey={avatar}
+          />
+        ) : (
+          <View style={[styles.avatar, styles.emojiWrap, { backgroundColor: colors.surfaceSecondary }]}>
+            <Text style={styles.emoji}>{emoji}</Text>
+          </View>
+        )}
+        {creator ? (
+          <View style={[styles.creatorBadge, { backgroundColor: colors.textPrimary, borderColor: colors.background }]}>
+            <Ionicons name="storefront" size={11} color={colors.background} />
+          </View>
+        ) : null}
+      </View>
       <View style={styles.info}>
         <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>{name}</Text>
         <Text style={[styles.type, { color: colors.textSecondary }]}>{typeLabel}</Text>
@@ -138,6 +154,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   avatar: { width: 44, height: 44, borderRadius: 22 },
+  creatorBadge: {
+    position: 'absolute',
+    right: -3,
+    bottom: -3,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   emojiWrap: { alignItems: 'center', justifyContent: 'center' },
   emoji: { fontSize: 20 },
   info: { flex: 1, gap: 2 },

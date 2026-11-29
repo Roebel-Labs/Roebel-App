@@ -2,6 +2,7 @@
  * Which sections the bottom bar shows for the active account.
  *
  *   personal (or nothing loaded yet)  Austausch · Erkunden · Profil
+ *   personal, Anbieter mode           Austausch · Dashboard · Chat · Profil
  *   org, Inhaber/Admin                Austausch · Dashboard · Chat · Profil
  *   org, Mitglied (or role loading)   Austausch · Chat · Profil
  *
@@ -19,8 +20,12 @@ export function shellTabsFor(input: {
   account: Account | null;
   role: AccountRole | null;
   orgShellEnabled: boolean;
+  /** Personal account in "Anbieter" mode (lib/navigation/creator-mode.ts). */
+  creatorMode?: boolean;
 }): MainTab[] {
-  if (!input.orgShellEnabled || !isOrgAccount(input.account)) return [...CITIZEN_SHELL];
+  if (!input.orgShellEnabled) return [...CITIZEN_SHELL];
+  if (input.account?.account_type === 'personal' && input.creatorMode) return [...ORG_SHELL];
+  if (!isOrgAccount(input.account)) return [...CITIZEN_SHELL];
   return input.role === 'owner' || input.role === 'admin' ? [...ORG_SHELL] : [...ORG_MEMBER_SHELL];
 }
 

@@ -17,10 +17,13 @@ import {
   createSwitchRunner,
   OVERLAY_FADE_IN_MS,
   OVERLAY_FADE_OUT_MS,
+  parseSwitchKey,
 } from '@/lib/account-switch-flow';
+import { setCreatorMode } from '@/lib/navigation/creator-mode';
 import { goToTab } from '@/lib/navigation/goToTab';
 
-type FlowValue = { switchTo: (accountId: string) => Promise<void>; isSwitching: boolean };
+/** `key` is an account id, or the personal account's Anbieter key (see switchTargets). */
+type FlowValue = { switchTo: (key: string) => Promise<void>; isSwitching: boolean };
 
 const AccountSwitchFlowContext = createContext<FlowValue>({ switchTo: async () => {}, isSwitching: false });
 
@@ -36,13 +39,19 @@ export function AccountSwitchFlowProvider({ children }: { children: React.ReactN
   const [target, setTarget] = useState<string | null>(null);
 
   // The runner is created once; it reads the latest values through refs.
-  const latest = useRef({ switchAccount, pathname, showSnackbar });
-  latest.current = { switchAccount, pathname, showSnackbar };
+  const latest = useRef({ switchAccount, pathname, showSnackbar, ownedAccounts });
+  latest.current = { switchAccount, pathname, showSnackbar, ownedAccounts };
 
   const runner = useMemo(
     () =>
       createSwitchRunner({
-        switchAccount: (id) => latest.current.switchAccount(id),
+        switchAccount: async (key) => {
+          const { accountId, creator } = parseSwitchKey(key);
+          await latest.current.switchAccount(accountId);
+          // Anbieter mode belongs to the personal account; switching to an org leaves it as it was.
+          const target = latest.current.ownedAccounts.find((a) => a.id === accountId);
+          if (target?.account_type === 'personal') setCreatorMode(creator);
+        },
         now: () => Date.now(),
         sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
         onStart: (id) => setTarget(id),
@@ -61,11 +70,13 @@ export function AccountSwitchFlowProvider({ children }: { children: React.ReactN
 
   const switchTo = useCallback((id: string) => runner.run(id), [runner]);
 
-  const targetAccount = target ? ownedAccounts.find((a) => a.id === target) : null;
-  const targetName =
+  const parsed = target ? parseSwitchKey(target) : null;
+  const targetAccount = parsed ? ownedAccounts.find((a) => a.id === parsed.accountId) : null;
+  const baseName =
     targetAccount?.account_type === 'personal'
       ? user?.display_name || user?.username || targetAccount?.name
       : targetAccount?.name;
+  const targetName = baseName && parsed?.creator ? `${baseName} · Anbieter` : baseName;
 
   const value = useMemo(() => ({ switchTo, isSwitching: target !== null }), [switchTo, target]);
 

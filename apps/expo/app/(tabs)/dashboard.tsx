@@ -18,6 +18,7 @@ import EngagementSection from '@/components/dashboard/analytics/EngagementSectio
 import MiniAppsSection from '@/components/dashboard/analytics/MiniAppsSection';
 import { useShellGuard } from '@/lib/navigation/useShellGuard';
 import { useAccount } from '@/context/AccountContext';
+import { useUser } from '@/context/UserContext';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
 import { glassBarFootprint } from '@/lib/glass-tab-geometry';
@@ -31,6 +32,11 @@ export default function DashboardTab() {
   const insets = useSafeAreaInsets();
   const allowed = useShellGuard('dashboard');
   const { activeAccount } = useAccount();
+  const { user } = useUser();
+  const isPersonal = activeAccount?.account_type === 'personal';
+  // Personal account in Anbieter mode: the person's own name; orgs: the org name.
+  const subtitle = isPersonal ? user?.display_name || user?.username || activeAccount?.name : activeAccount?.name;
+  const sections = isPersonal ? SECTIONS.filter((s) => s !== 'Mini-Apps') : SECTIONS;
   const queryClient = useQueryClient();
   const [section, setSection] = useState<Section>('Übersicht');
   const [rangeKey, setRangeKey] = useState<RangeKey>(DEFAULT_RANGE);
@@ -62,16 +68,16 @@ export default function DashboardTab() {
       >
         <View style={styles.header}>
           <Text style={[styles.title, { color: colors.textPrimary }]}>Dashboard</Text>
-          {activeAccount?.name ? (
+          {subtitle ? (
             <Text style={[styles.subtitle, { color: colors.textSecondary }]} numberOfLines={1}>
-              {activeAccount.name}
+              {subtitle}
             </Text>
           ) : null}
         </View>
 
         <View style={{ backgroundColor: colors.background }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
-            {SECTIONS.map((s) => {
+            {sections.map((s) => {
               const on = s === section;
               return (
                 <Pressable

@@ -58,7 +58,8 @@ import MyTasksCard from '@/components/profile/MyTasksCard';
 import SwitchIcon from '@/assets/icons/arrow-data-transfer-horizontal.svg';
 import ContrastPill from '@/components/ContrastPill';
 import { useAccountSwitchFlow } from '@/context/AccountSwitchFlowContext';
-import { decideSwitchStart, pillAvatarAccount } from '@/lib/account-switch-flow';
+import { activeSwitchKey, decideSwitchStart, pillAvatarAccount, switchTargets } from '@/lib/account-switch-flow';
+import { useCreatorMode } from '@/lib/navigation/creator-mode';
 import { contrastPillBottom } from '@/lib/contrast-pill';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated';
@@ -166,9 +167,13 @@ export default function ProfileScreen() {
   };
 
   const { switchTo, isSwitching } = useAccountSwitchFlow();
+  const creatorMode = useCreatorMode();
   const pillAccount = pillAvatarAccount(activeAccount?.id ?? null, ownedAccounts);
+  // The personal account also switches into "Anbieter" mode (Dashboard + Chat), so anyone with a
+  // personal account gets the pill, not only org owners.
+  const canSwitch = ownedAccounts.length > 1 || ownedAccounts.some((a) => a.account_type === 'personal');
   const handleSwitchPress = () => {
-    const start = decideSwitchStart({ activeId: activeAccount?.id ?? null, accounts: ownedAccounts });
+    const start = decideSwitchStart({ activeId: activeAccount?.id ?? null, accounts: ownedAccounts, creatorMode });
     if (start.kind === 'direct') switchTo(start.targetId);
     else if (start.kind === 'sheet') setShowAccountSheet(true);
   };
@@ -455,7 +460,7 @@ export default function ProfileScreen() {
         </View>
 
         {/* Fades out on scroll-down like Erkunden's Karte pill; floats just above the glass bar. */}
-        {isConnected && ownedAccounts.length > 1 ? (
+        {isConnected && canSwitch ? (
           <Animated.View
             style={[styles.switchPill, { bottom: contrastPillBottom(insets.bottom) }, pillFadeStyle]}
             pointerEvents="box-none"
@@ -497,8 +502,8 @@ export default function ProfileScreen() {
         <AccountSwitchSheet
           visible={showAccountSheet}
           onClose={() => setShowAccountSheet(false)}
-          accounts={ownedAccounts}
-          activeAccountId={activeAccount?.id ?? null}
+          targets={switchTargets(ownedAccounts)}
+          activeKey={activeSwitchKey(activeAccount?.id ?? null, ownedAccounts, creatorMode)}
           personalAvatarUrl={personalAvatarUrl}
           personalName={user?.username ?? null}
           onSelect={(id) => {

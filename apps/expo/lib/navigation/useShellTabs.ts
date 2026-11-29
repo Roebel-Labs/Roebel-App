@@ -3,6 +3,7 @@ import { useAccount } from '@/context/AccountContext';
 import { fetchOrgShellEnabled } from '@/lib/supabase-app-settings';
 import type { MainTab } from './goToTab';
 import { shellTabsFor } from './shell-tabs';
+import { useCreatorMode } from './creator-mode';
 
 // Module-level so every bar instance agrees immediately after the first fetch.
 let cachedOrgShellEnabled = true;
@@ -20,6 +21,7 @@ function loadOrgShellEnabled(): Promise<boolean> {
 /** The sections the bottom bar shows for the active account (see shell-tabs.ts). */
 export function useShellTabs(): MainTab[] {
   const { activeAccount, roleInActiveAccount } = useAccount();
+  const creatorMode = useCreatorMode();
   const [enabled, setEnabled] = useState(cachedOrgShellEnabled);
   useEffect(() => {
     let alive = true;
@@ -29,7 +31,7 @@ export function useShellTabs(): MainTab[] {
     };
   }, []);
   return useMemo(
-    () => shellTabsFor({ account: activeAccount, role: roleInActiveAccount, orgShellEnabled: enabled }),
-    [activeAccount, roleInActiveAccount, enabled]
+    () => shellTabsFor({ account: activeAccount, role: roleInActiveAccount, orgShellEnabled: enabled, creatorMode }),
+    [activeAccount, roleInActiveAccount, enabled, creatorMode]
   );
 }

@@ -17,6 +17,20 @@ describe('shellTabsFor', () => {
     ]);
   });
 
+  it('gives a personal account in Anbieter mode Dashboard + Chat', () => {
+    expect(shellTabsFor({ account: personal, role: 'owner', orgShellEnabled: true, creatorMode: true })).toEqual([
+      'home',
+      'dashboard',
+      'chat',
+      'profile',
+    ]);
+    expect(shellTabsFor({ account: personal, role: 'owner', orgShellEnabled: false, creatorMode: true })).toEqual([
+      'home',
+      'explore',
+      'profile',
+    ]);
+  });
+
   it('gives owners and admins the full org shell', () => {
     const full = ['home', 'dashboard', 'chat', 'profile'];
     expect(shellTabsFor({ account: org, role: 'owner', orgShellEnabled: true })).toEqual(full);

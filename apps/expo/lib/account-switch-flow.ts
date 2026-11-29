@@ -2,8 +2,10 @@
  * Account switch flow (pure parts): what a tap on "Account wechseln" does, and the timing of the
  * branded switch overlay (like Airbnb's "Switching to traveling").
  *
- *   one other account   → overlay → switch
+ *   one other target    → overlay → switch
  *   two or more others  → picker sheet → overlay → switch
+ *
+ * Targets are accounts, with the personal account listed twice (Persönlich + Anbieter).
  */
 import type { Account } from './types';
 
@@ -16,10 +18,43 @@ export const SWITCH_TIMEOUT_MS = 10_000;
 
 export type SwitchStart = { kind: 'direct'; targetId: string } | { kind: 'sheet' } | { kind: 'none' };
 
-export function decideSwitchStart(input: { activeId: string | null; accounts: Account[] }): SwitchStart {
-  const others = input.accounts.filter((a) => a.id !== input.activeId);
+/**
+ * A row in "Account wechseln". The personal account appears twice: as itself and in "Anbieter"
+ * mode (Dashboard + Chat shell, see lib/navigation/creator-mode.ts). `key` is what switchTo takes.
+ */
+export type SwitchTarget = { key: string; account: Account; creator: boolean };
+
+const CREATOR_SUFFIX = ':anbieter';
+
+export function switchTargets(accounts: Account[]): SwitchTarget[] {
+  return accounts.flatMap((account) =>
+    account.account_type === 'personal'
+      ? [
+          { key: account.id, account, creator: false },
+          { key: account.id + CREATOR_SUFFIX, account, creator: true },
+        ]
+      : [{ key: account.id, account, creator: false }]
+  );
+}
+
+export function parseSwitchKey(key: string): { accountId: string; creator: boolean } {
+  return key.endsWith(CREATOR_SUFFIX)
+    ? { accountId: key.slice(0, -CREATOR_SUFFIX.length), creator: true }
+    : { accountId: key, creator: false };
+}
+
+/** Key of the row that is currently active (the personal account's mode decides which of its two rows). */
+export function activeSwitchKey(activeId: string | null, accounts: Account[], creatorMode: boolean): string | null {
+  if (!activeId) return null;
+  const active = accounts.find((a) => a.id === activeId);
+  return active?.account_type === 'personal' && creatorMode ? activeId + CREATOR_SUFFIX : activeId;
+}
+
+export function decideSwitchStart(input: { activeId: string | null; accounts: Account[]; creatorMode?: boolean }): SwitchStart {
+  const activeKey = activeSwitchKey(input.activeId, input.accounts, !!input.creatorMode);
+  const others = switchTargets(input.accounts).filter((t) => t.key !== activeKey);
   if (others.length === 0) return { kind: 'none' };
-  if (others.length === 1) return { kind: 'direct', targetId: others[0].id };
+  if (others.length === 1) return { kind: 'direct', targetId: others[0].key };
   return { kind: 'sheet' };
 }
 

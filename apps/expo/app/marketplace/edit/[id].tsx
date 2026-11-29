@@ -8,6 +8,9 @@ import { useTheme } from '@/context/ThemeContext';
 import { useUser } from '@/context/UserContext';
 import { fetchListingById, updateListing, deleteListing } from '@/lib/supabase-marketplace';
 import MeckyNotFound from '@/components/MeckyNotFound';
+import ListingPhotoGrid from '@/components/listing/ListingPhotoGrid';
+import ImageZoomModal from '@/components/ImageZoomModal';
+import { Image } from 'expo-image';
 import { getAccountRole, canEditListings } from '@/lib/supabase-account-roles';
 import type { MarketplaceListingRecord, MarketplacePriceType, MarketplaceCondition } from '@/lib/types';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
@@ -74,6 +77,8 @@ export default function MarketplaceEditScreen() {
   const [condition, setCondition] = useState<MarketplaceCondition | null>('gut');
   const [status, setStatus] = useState<'active' | 'sold' | 'reserved'>('active');
   const [neighborhood, setNeighborhood] = useState('');
+  const [mediaUrls, setMediaUrls] = useState<string[]>([]);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   useEffect(() => {
     if (id) loadListing();
@@ -92,6 +97,7 @@ export default function MarketplaceEditScreen() {
         setCondition(data.condition);
         setStatus(data.status === 'deleted' ? 'active' : data.status);
         setNeighborhood(data.neighborhood || '');
+        setMediaUrls(data.media_urls ?? []);
         setBookingUri(data.booking_event_type_uri ?? null);
 
         // Check permissions
@@ -156,6 +162,7 @@ export default function MarketplaceEditScreen() {
         category,
         condition: category === 'dienstleistungen' ? null : condition,
         status,
+        media_urls: mediaUrls,
         // Only keep an event type the seller's Calendly still offers.
         booking_event_type_uri: bookingUri && bookingTypes?.some((t) => t.uri === bookingUri) ? bookingUri : null,
       });
@@ -271,6 +278,18 @@ export default function MarketplaceEditScreen() {
         {editMode ? (
           // ---- Edit Mode ----
           <>
+            {/* Photos */}
+            <View style={styles.fieldSection}>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>FOTOS</Text>
+              <ListingPhotoGrid
+                photos={mediaUrls}
+                onAdd={(url) => setMediaUrls((prev) => (prev.length >= 5 ? prev : [...prev, url]))}
+                onRemove={(index) => setMediaUrls((prev) => prev.filter((_, i) => i !== index))}
+                walletAddress={user?.wallet_address ?? ''}
+                max={5}
+              />
+            </View>
+
             {/* Title */}
             <View style={styles.fieldSection}>
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>TITEL</Text>
@@ -492,6 +511,40 @@ export default function MarketplaceEditScreen() {
         ) : (
           // ---- View Mode ----
           <>
+            {listing.media_urls?.length ? (
+              <View style={styles.viewPhotos}>
+                <Pressable
+                  onPress={() => setLightboxIndex(0)}
+                  accessibilityRole="imagebutton"
+                  accessibilityLabel="Titelbild ansehen"
+                  style={styles.viewCover}
+                >
+                  <Image source={{ uri: listing.media_urls[0] }} style={styles.viewImage} contentFit="cover" />
+                </Pressable>
+                {listing.media_urls.length > 1 ? (
+                  <View style={styles.viewThumbRow}>
+                    {listing.media_urls.slice(1).map((uri, i) => (
+                      <Pressable
+                        key={uri}
+                        onPress={() => setLightboxIndex(i + 1)}
+                        accessibilityRole="imagebutton"
+                        accessibilityLabel={`Foto ${i + 2} ansehen`}
+                        style={styles.viewThumb}
+                      >
+                        <Image source={{ uri }} style={styles.viewImage} contentFit="cover" />
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+            <ImageZoomModal
+              visible={lightboxIndex !== null}
+              images={listing.media_urls ?? []}
+              initialIndex={lightboxIndex ?? 0}
+              title={listing.title}
+              onClose={() => setLightboxIndex(null)}
+            />
             <View style={[styles.detailCard, { backgroundColor: colors.surface }]}>
               <Text style={[styles.listingTitle, { color: colors.textPrimary }]}>{listing.title}</Text>
               <Text style={[styles.listingPrice, { color: colors.primary }]}>{formatPrice(listing)}</Text>
@@ -733,6 +786,11 @@ const styles = StyleSheet.create({
     fontFamily: 'MonaSansSemiCondensed-Bold',
     color: '#ffffff',
   },
+  viewPhotos: { gap: 10, paddingHorizontal: 16, paddingTop: 16 },
+  viewCover: { width: '100%', aspectRatio: 4 / 3, borderRadius: 16, overflow: 'hidden' },
+  viewThumbRow: { flexDirection: 'row', gap: 10 },
+  viewThumb: { width: '22.5%', aspectRatio: 1, borderRadius: 12, overflow: 'hidden' },
+  viewImage: { width: '100%', height: '100%' },
   bottomPadding: {
     height: 40,
   },

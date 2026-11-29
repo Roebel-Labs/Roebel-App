@@ -1,5 +1,8 @@
 import {
   decideSwitchStart,
+  switchTargets,
+  parseSwitchKey,
+  activeSwitchKey,
   pillAvatarAccount,
   createSwitchRunner,
   MIN_VISIBLE_MS,
@@ -14,17 +17,33 @@ const orgA = acc('a');
 const orgB = acc('b');
 
 describe('decideSwitchStart', () => {
-  it('switches straight to the one org from the personal account', () => {
-    expect(decideSwitchStart({ activeId: 'me', accounts: [personal, orgA] })).toEqual({ kind: 'direct', targetId: 'a' });
+  it('toggles Anbieter mode when the personal account is the only account', () => {
+    expect(decideSwitchStart({ activeId: 'me', accounts: [personal] })).toEqual({ kind: 'direct', targetId: 'me:anbieter' });
+    expect(decideSwitchStart({ activeId: 'me', accounts: [personal], creatorMode: true })).toEqual({ kind: 'direct', targetId: 'me' });
   });
-  it('switches straight back to personal from the one org', () => {
-    expect(decideSwitchStart({ activeId: 'a', accounts: [personal, orgA] })).toEqual({ kind: 'direct', targetId: 'me' });
+  it('opens the picker with a personal account and an org (Persönlich, Anbieter, Org)', () => {
+    expect(decideSwitchStart({ activeId: 'me', accounts: [personal, orgA] })).toEqual({ kind: 'sheet' });
+    expect(decideSwitchStart({ activeId: 'a', accounts: [personal, orgA] })).toEqual({ kind: 'sheet' });
   });
-  it('opens the picker when there are two or more other accounts', () => {
-    expect(decideSwitchStart({ activeId: 'me', accounts: [personal, orgA, orgB] })).toEqual({ kind: 'sheet' });
+  it('switches straight between two orgs without a personal account', () => {
+    expect(decideSwitchStart({ activeId: 'a', accounts: [orgA, orgB] })).toEqual({ kind: 'direct', targetId: 'b' });
   });
-  it('does nothing with a single account', () => {
-    expect(decideSwitchStart({ activeId: 'me', accounts: [personal] })).toEqual({ kind: 'none' });
+  it('does nothing with a single org account', () => {
+    expect(decideSwitchStart({ activeId: 'a', accounts: [orgA] })).toEqual({ kind: 'none' });
+  });
+});
+
+describe('switch targets', () => {
+  it('lists the personal account twice, Anbieter right after it', () => {
+    expect(switchTargets([personal, orgA]).map((t) => t.key)).toEqual(['me', 'me:anbieter', 'a']);
+  });
+  it('parses keys back to account + mode', () => {
+    expect(parseSwitchKey('me:anbieter')).toEqual({ accountId: 'me', creator: true });
+    expect(parseSwitchKey('a')).toEqual({ accountId: 'a', creator: false });
+  });
+  it('marks the Anbieter row active only for the personal account', () => {
+    expect(activeSwitchKey('me', [personal, orgA], true)).toBe('me:anbieter');
+    expect(activeSwitchKey('a', [personal, orgA], true)).toBe('a');
   });
 });
 
