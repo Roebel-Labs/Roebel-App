@@ -11,8 +11,8 @@ import {
 
 describe('agent characters', () => {
   it('has twelve characters with unique ids and hex colours', () => {
-    expect(AGENT_CHARACTERS).toHaveLength(12);
-    expect(new Set(AGENT_CHARACTERS.map((c) => c.id)).size).toBe(12);
+    expect(AGENT_CHARACTERS).toHaveLength(13);
+    expect(new Set(AGENT_CHARACTERS.map((c) => c.id)).size).toBe(13);
     for (const c of AGENT_CHARACTERS) expect(c.color).toMatch(/^#[0-9A-F]{6}$/i);
   });
 
@@ -60,7 +60,7 @@ describe('agent characters', () => {
 
   it('shuffles to another character', () => {
     expect(shuffleCharacter('wolke', 0).id).toBe('pilzi');
-    expect(shuffleCharacter('klaas', 0.999).id).toBe('mari');
+    expect(shuffleCharacter('einar', 0.999).id).toBe('klaas');
     expect(shuffleCharacter(null, 0).id).toBe('wolke');
     for (let i = 0; i < 20; i++) expect(shuffleCharacter('otto').id).not.toBe('otto');
   });

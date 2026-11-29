@@ -29,6 +29,7 @@ export const AGENT_CHARACTERS: AgentCharacter[] = [
   { id: 'stine', name: 'Stine', species: 'die Störchin', feminine: true, role: 'Post und Zustellung', tagline: 'Bringt alles sicher ans Ziel.', personality: 'standard', color: '#F2CBB5' },
   { id: 'mari', name: 'Mari', species: 'die Maräne', feminine: true, role: 'Tourismus und Ausflüge', tagline: 'Kennt jede Ecke am See.', personality: 'herzlich', color: '#F6D3A6' },
   { id: 'klaas', name: 'Klaas', species: 'der Klabautermann', feminine: false, role: 'Nachtwache und Sicherheit', tagline: 'Hält Wache, wenn alle schlafen.', personality: 'direkt', color: '#D8C8A8' },
+  { id: 'einar', name: 'Einar', species: 'der Angelroboter', feminine: false, role: 'Technik, Reparaturen und Geräte', tagline: 'Repariert fast alles – und angelt in der Pause.', personality: 'locker', color: '#D5DDC3' },
 ];
 
 /** Mecky's colour on the roster and detail screens (the default assistant has no character). */

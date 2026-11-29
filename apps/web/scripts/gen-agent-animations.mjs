@@ -6,7 +6,10 @@
 //
 // Usage (from the repo root):
 //   KIE_API_KEY=… NODE_PATH=node_modules/.pnpm/sharp@0.34.5/node_modules \
-//     node apps/web/scripts/gen-agent-animations.mjs [ids…] [--only idle|writing] [--raw <dir>]
+//     node apps/web/scripts/gen-agent-animations.mjs [ids…] [--only idle|writing] [--raw <dir>] [--local]
+//
+// --local uploads public/agents/<id>/tile.webp (as PNG) to kie first — for a new character whose tile is
+// not deployed to roebel.app yet.
 //
 // The key is read from KIE_API_KEY or apps/web/.env.local (gitignored). Raw GIFs land in --raw (default: the OS
 // temp dir) so a bad take can be re-encoded without paying again; the encoded loops go to
@@ -22,7 +25,7 @@ const sharp = require('sharp');
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const OUT = path.join(ROOT, 'public', 'agents');
 const ORIGIN = 'https://www.roebel.app';
-const IDS = ['mecky', 'wolke', 'pilzi', 'fritz', 'lumi', 'eiko', 'lilo', 'olli', 'otto', 'ida', 'stine', 'mari', 'klaas'];
+const IDS = ['mecky', 'wolke', 'pilzi', 'fritz', 'lumi', 'eiko', 'lilo', 'olli', 'otto', 'ida', 'stine', 'mari', 'klaas', 'einar'];
 
 const KEEP =
   'Keep the character design, proportions, colours, painterly illustration style and framing exactly as in the image. ' +
@@ -64,6 +67,20 @@ async function kie(pathname, init) {
   return body.data;
 }
 
+async function uploadLocalTile(id) {
+  const png = await sharp(path.join(OUT, id, 'tile.webp')).png().toBuffer();
+  const res = await fetch('https://kieai.redpandaai.co/api/file-base64-upload', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${KEY}` },
+    body: JSON.stringify({ base64Data: `data:image/png;base64,${png.toString('base64')}`, uploadPath: 'agents', fileName: `${id}-tile-${Date.now()}.png` }),
+  });
+  const body = await res.json();
+  if (!body.success) throw new Error(`upload ${id}: ${body.msg}`);
+  return body.data.downloadUrl;
+}
+
+const tileUrls = {};
+
 async function generate(id, kind) {
   const { taskId } = await kie('/jobs/createTask', {
     method: 'POST',
@@ -71,7 +88,7 @@ async function generate(id, kind) {
       model: 'gpt-image-2-6/sunburst-image-to-image',
       input: {
         prompt: PROMPTS[kind],
-        input_urls: [`${ORIGIN}/agents/${id}/tile.webp`],
+        input_urls: [tileUrls[id] ?? `${ORIGIN}/agents/${id}/tile.webp`],
         aspect_ratio: '1:1',
         resolution: '1K',
         quality: 'medium',
@@ -104,7 +121,10 @@ async function main() {
   const only = onlyIdx >= 0 ? args.splice(onlyIdx, 2)[1] : null;
   const rawIdx = args.indexOf('--raw');
   const rawDir = rawIdx >= 0 ? args.splice(rawIdx, 2)[1] : path.join(os.tmpdir(), 'agent-animations');
+  const localIdx = args.indexOf('--local');
+  const local = localIdx >= 0 && !!args.splice(localIdx, 1);
   const ids = args.length ? args : IDS;
+  if (local) for (const id of ids) tileUrls[id] = await uploadLocalTile(id);
   const kinds = only ? [only] : Object.keys(PROMPTS);
   fs.mkdirSync(rawDir, { recursive: true });
 
