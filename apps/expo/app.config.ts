@@ -8,6 +8,16 @@ const CAMERA_PERMISSION =
 const MICROPHONE_PERMISSION =
   'Röbel nutzt dein Mikrofon, wenn du einem Livestream beitrittst.';
 
+// Adaptive-icon background per alternate icon (corner colour of assets/images/app-icons/<id>.png).
+const APP_ICON_BACKGROUNDS: Record<string, string> = {
+  nacht: '#000106',
+  gold: '#05143D',
+  pastell: '#DCB5E2',
+  sonnenuntergang: '#F36654',
+  minze: '#81DCB0',
+  winter: '#042552',
+};
+
 const config: ExpoConfig = {
   name: 'Röbel',
   slug: 'roebel-onchain',
@@ -128,6 +138,22 @@ const config: ExpoConfig = {
         icon: './assets/images/notification-icon.png',
         color: '#00498B'
       }
+    ],
+    // Chat extras "Eigenes App-Symbol" (lib/chat-plus/app-icon.ts). Native: needs a new build;
+    // the JS side checks for the module, so OTAs onto older builds just hide the picker.
+    [
+      'expo-alternate-app-icons',
+      ['Nacht', 'Gold', 'Pastell', 'Sonnenuntergang', 'Minze', 'Winter'].map((name) => {
+        const file = name.toLowerCase();
+        return {
+          name,
+          ios: `./assets/images/app-icons/${file}.png`,
+          android: {
+            foregroundImage: `./assets/images/app-icons/${file}-fg.png`,
+            backgroundColor: APP_ICON_BACKGROUNDS[file],
+          },
+        };
+      }),
     ],
     [
       'expo-calendar',

@@ -7,7 +7,6 @@ import ListingCard, { type ListingInquiry } from './ListingCard';
 import BookingCard from './BookingCard';
 import type { BookingMessage } from '@/lib/booking';
 import PaymentBubble from './PaymentBubble';
-import DecryptText from '@/components/DecryptText';
 import type { Message } from '@/lib/supabase-messages';
 
 type Props = {
@@ -23,6 +22,8 @@ type Props = {
   showRead?: boolean;
   /** Tap a Röbel-Münzen payment bubble → open its transaction details. */
   onPressPayment?: (message: Message) => void;
+  /** Chat design: own-bubble colour (white text). null/undefined = app default. */
+  ownBubbleColor?: string | null;
 };
 
 function formatTime(isoDate: string): string {
@@ -79,8 +80,11 @@ export default function MessageBubble({
   onToggleReaction,
   showRead,
   onPressPayment,
+  ownBubbleColor,
 }: Props) {
   const t = useChatTokens();
+  const ownBg = ownBubbleColor ?? t.bubbleUser;
+  const ownText = ownBubbleColor ? '#FFFFFF' : t.bubbleUserText;
 
   const hasSticker = !!message.sticker?.asset_url;
   const hasText = !!message.content && message.content.trim().length > 0;
@@ -125,8 +129,8 @@ export default function MessageBubble({
           </>
         ) : bookingData?.autoReply ? (
           <>
-            <View style={[styles.bubble, isOwn ? [styles.bubbleOwn, { backgroundColor: t.bubbleUser }] : [styles.bubbleOther, { backgroundColor: t.bubbleBot }]]}>
-              <Text style={[styles.text, { color: isOwn ? t.bubbleUserText : t.bubbleBotText }]}>{bookingData.autoReply}</Text>
+            <View style={[styles.bubble, isOwn ? [styles.bubbleOwn, { backgroundColor: ownBg }] : [styles.bubbleOther, { backgroundColor: t.bubbleBot }]]}>
+              <Text style={[styles.text, { color: isOwn ? ownText : t.bubbleBotText }]}>{bookingData.autoReply}</Text>
             </View>
             <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeOther, { color: t.textTertiary }]}>
               {timeLabel} · Automatische Antwort
@@ -153,18 +157,18 @@ export default function MessageBubble({
                 style={[
                   styles.bubble,
                   isOwn
-                    ? [styles.bubbleOwn, { backgroundColor: t.bubbleUser }]
+                    ? [styles.bubbleOwn, { backgroundColor: ownBg }]
                     : [styles.bubbleOther, { backgroundColor: t.bubbleBot }],
                 ]}
               >
-                <DecryptText
-                  id={message.id}
-                  text={message.content}
+                <Text
                   style={[
                     styles.text,
-                    { color: isOwn ? t.bubbleUserText : t.bubbleBotText },
+                    { color: isOwn ? ownText : t.bubbleBotText },
                   ]}
-                />
+                >
+                  {message.content}
+                </Text>
               </View>
             )}
             {hasSticker && (

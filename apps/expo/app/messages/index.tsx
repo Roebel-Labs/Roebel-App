@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   RefreshControl,
   Linking,
   ActivityIndicator,
+  ScrollView,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -36,6 +37,22 @@ import {
   type ConversationWithLastMessage,
   type MessagingContact,
 } from '@/lib/supabase-messages';
+import { safeDisplayName } from '@/lib/supabase-messages';
+import { ChatSheetsProvider, useChatSheets } from '@/components/chat/ChatSheetsProvider';
+import { ChatPlusOnboardingSheet } from '@/components/messages/plus/ChatPlusOnboardingSheet';
+import {
+  activeSchedules,
+  focusFor,
+  MAX_PINNED,
+  themeIdFor,
+  toggleInList,
+  togglePinned,
+  useChatPrefs,
+  useChatPrefsLoaded,
+} from '@/lib/chat-plus/prefs';
+import { themeColor } from '@/lib/chat-plus/catalog';
+
+type InboxFilter = 'all' | 'unread' | string; // string = list id
 
 function MeckyRow() {
   const router = useRouter();
@@ -104,6 +121,55 @@ function InboxBanner({
 }
 
 export default function MessagesScreen() {
+  return (
+    <ChatSheetsProvider>
+      <MessagesInbox />
+    </ChatSheetsProvider>
+  );
+}
+
+/** Filter chips over the chat list: Alle · Ungelesen · the user's chat lists · "+". */
+function FilterChips({
+  value,
+  onChange,
+  lists,
+  onAdd,
+}: {
+  value: InboxFilter;
+  onChange: (v: InboxFilter) => void;
+  lists: { id: string; name: string }[];
+  onAdd: () => void;
+}) {
+  const t = useChatTokens();
+  const items = [{ id: 'all', name: 'Alle' }, { id: 'unread', name: 'Ungelesen' }, ...lists];
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+      {items.map((it) => {
+        const on = it.id === value;
+        return (
+          <Pressable
+            key={it.id}
+            onPress={() => onChange(it.id)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            style={[styles.chip, { backgroundColor: on ? t.textPrimary : t.chipBackground }]}
+          >
+            <Text style={[styles.chipText, { color: on ? t.background : t.chipText }]}>{it.name}</Text>
+          </Pressable>
+        );
+      })}
+      <Pressable
+        onPress={onAdd}
+        accessibilityLabel="Chat-Liste anlegen"
+        style={[styles.chip, styles.chipAdd, { backgroundColor: t.chipBackground }]}
+      >
+        <Feather name="plus" size={16} color={t.chipText} />
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+function MessagesInbox() {
   const router = useRouter();
   const t = useChatTokens();
   const insets = useSafeAreaInsets();
@@ -165,10 +231,106 @@ export default function MessagesScreen() {
     if (!ok) Linking.openSettings().catch(() => {});
   };
 
+  // ─── Chat extras: onboarding, pins, lists, focus ───
+  const prefs = useChatPrefs();
+  const prefsLoaded = useChatPrefsLoaded();
+  const { openMenu } = useChatSheets();
+  const [showTour, setShowTour] = useState(false);
+  const [filter, setFilter] = useState<InboxFilter>('all');
+  const [revealHidden, setRevealHidden] = useState(false);
+  // Re-evaluate focus schedules every minute.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    if (prefsLoaded && isConnected && !prefs.onboardingSeen) {
+      const id = setTimeout(() => setShowTour(true), 600);
+      return () => clearTimeout(id);
+    }
+  }, [prefsLoaded, isConnected, prefs.onboardingSeen]);
+
+  // A filter pointing at a deleted list falls back to "Alle".
+  useEffect(() => {
+    if (filter !== 'all' && filter !== 'unread' && !prefs.lists.some((l) => l.id === filter)) setFilter('all');
+  }, [filter, prefs.lists]);
+
+  const { visible: visibleConversations, hiddenCount } = useMemo(() => {
+    let rows = conversations;
+    if (filter === 'unread') rows = rows.filter((c) => c.hasUnread);
+    else if (filter !== 'all') {
+      const list = prefs.lists.find((l) => l.id === filter);
+      rows = list ? rows.filter((c) => list.conversationIds.includes(c.id)) : rows;
+    }
+    const hidden = rows.filter((c) => focusFor(prefs, c.id, now) === 'hide');
+    if (!revealHidden) rows = rows.filter((c) => !hidden.includes(c));
+    const pinnedRows = prefs.pinned
+      .map((id) => rows.find((c) => c.id === id))
+      .filter((c): c is ConversationWithLastMessage => !!c);
+    const rest = rows.filter((c) => !prefs.pinned.includes(c.id));
+    return { visible: [...pinnedRows, ...rest], hiddenCount: hidden.length };
+  }, [conversations, filter, prefs, now, revealHidden]);
+
+  const focusNow = activeSchedules(prefs, now);
+
+  const openRowMenu = (item: ConversationWithLastMessage) => {
+    const name = safeDisplayName(item.peerName, item.peerUsername);
+    const pinned = prefs.pinned.includes(item.id);
+    openMenu({
+      title: name,
+      items: [
+        [
+          {
+            label: pinned ? 'Nicht mehr anpinnen' : 'Anpinnen',
+            icon: 'map-pin',
+            iconSet: 'feather',
+            onPress: () => {
+              if (togglePinned(item.id) === 'full') {
+                showSnackbar({ message: `Du kannst bis zu ${MAX_PINNED} Chats anpinnen.` });
+              }
+            },
+          },
+          {
+            label: 'Chat-Design',
+            icon: 'droplet',
+            iconSet: 'feather',
+            onPress: () => router.push({ pathname: '/messages/plus/theme', params: { conversationId: item.id, name } } as any),
+          },
+          {
+            label: 'Ton',
+            icon: 'bell',
+            iconSet: 'feather',
+            onPress: () => router.push({ pathname: '/messages/plus/sounds', params: { conversationId: item.id, name } } as any),
+          },
+        ],
+        [
+          ...prefs.lists.map((l) => ({
+            label: l.conversationIds.includes(item.id) ? `Aus „${l.name}“ entfernen` : `Zu „${l.name}“ hinzufügen`,
+            icon: 'layers',
+            iconSet: 'feather' as const,
+            onPress: () => toggleInList(l.id, item.id),
+          })),
+          {
+            label: 'Neue Chat-Liste …',
+            icon: 'plus',
+            iconSet: 'feather',
+            onPress: () => router.push('/messages/plus/lists' as any),
+          },
+        ],
+      ],
+    });
+  };
+
   const renderConversation = ({ item }: { item: ConversationWithLastMessage }) => (
     <ConversationListItem
       conversation={item}
       onPress={() => router.push(`/messages/${item.id}` as any)}
+      onLongPress={() => openRowMenu(item)}
+      pinned={prefs.pinned.includes(item.id)}
+      muted={focusFor(prefs, item.id, now) !== null}
+      accent={themeColor(themeIdFor(prefs, item.id))}
     />
   );
 
@@ -180,12 +342,20 @@ export default function MessagesScreen() {
           <Feather name="chevron-left" size={26} color={t.icon} />
         </GlassCircleButton>
         {isConnected ? (
-          <GlassCircleButton
-            accessibilityLabel="Neue Nachricht"
-            onPress={() => router.push('/messages/new' as any)}
-          >
-            <Feather name="edit-2" size={20} color={t.icon} />
-          </GlassCircleButton>
+          <View style={styles.headerRight}>
+            <GlassCircleButton
+              accessibilityLabel="Chat-Einstellungen"
+              onPress={() => router.push('/messages/plus' as any)}
+            >
+              <Feather name="sliders" size={20} color={t.icon} />
+            </GlassCircleButton>
+            <GlassCircleButton
+              accessibilityLabel="Neue Nachricht"
+              onPress={() => router.push('/messages/new' as any)}
+            >
+              <Feather name="edit-2" size={20} color={t.icon} />
+            </GlassCircleButton>
+          </View>
         ) : null}
       </View>
 
@@ -207,7 +377,7 @@ export default function MessagesScreen() {
         </View>
       ) : (
         <FlatList
-          data={conversations}
+          data={visibleConversations}
           keyExtractor={(item) => item.id}
           renderItem={renderConversation}
           ListHeaderComponent={
@@ -240,7 +410,31 @@ export default function MessagesScreen() {
                 />
               )}
               <MessagingContactsRow onPress={handleOpenContact} openingWallet={openingWallet} />
-              <MeckyRow />
+              <FilterChips
+                value={filter}
+                onChange={setFilter}
+                lists={prefs.lists}
+                onAdd={() => router.push('/messages/plus/lists' as any)}
+              />
+              {focusNow.length > 0 ? (
+                <Pressable
+                  onPress={() => setRevealHidden((v) => !v)}
+                  disabled={hiddenCount === 0 && !revealHidden}
+                  style={[styles.focusPill, { backgroundColor: t.chipBackground }]}
+                  accessibilityRole="button"
+                >
+                  <Feather name="moon" size={15} color={t.chipText} />
+                  <Text style={[styles.focusText, { color: t.chipText }]} numberOfLines={1}>
+                    {focusNow.map((f) => f.name).join(', ')}
+                    {hiddenCount > 0
+                      ? revealHidden
+                        ? ' · ausgeblendete wieder verstecken'
+                        : ` · ${hiddenCount} ${hiddenCount === 1 ? 'Chat' : 'Chats'} ausgeblendet`
+                      : ' · Chats stumm'}
+                  </Text>
+                </Pressable>
+              ) : null}
+              {filter === 'all' ? <MeckyRow /> : null}
             </>
           }
           refreshControl={
@@ -257,6 +451,17 @@ export default function MessagesScreen() {
                   <ConversationRowSkeleton key={i} />
                 ))}
               </View>
+            ) : filter !== 'all' && conversations.length > 0 ? (
+              <View style={styles.emptyState}>
+                <Text style={[styles.emptyTitle, { color: t.textPrimary }]}>
+                  {filter === 'unread' ? 'Alles gelesen' : 'Diese Liste ist leer'}
+                </Text>
+                <Text style={[styles.emptySubtext, { color: t.textSecondary }]}>
+                  {filter === 'unread'
+                    ? 'Neue Nachrichten erscheinen hier.'
+                    : 'Halte einen Chat gedrückt, um ihn zur Liste hinzuzufügen.'}
+                </Text>
+              </View>
             ) : (
               <View style={styles.emptyState}>
                 <Text style={[styles.emptyTitle, { color: t.textPrimary }]}>Keine Nachrichten</Text>
@@ -272,6 +477,7 @@ export default function MessagesScreen() {
           }}
         />
       )}
+      {showTour ? <ChatPlusOnboardingSheet onClose={() => setShowTour(false)} /> : null}
     </View>
   );
 }
@@ -295,6 +501,23 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 18,
   },
+  headerRight: { flexDirection: 'row', gap: 10 },
+  chips: { paddingHorizontal: 18, paddingVertical: 8, gap: 8 },
+  chip: { height: 34, borderRadius: 17, paddingHorizontal: 15, alignItems: 'center', justifyContent: 'center' },
+  chipAdd: { width: 34, paddingHorizontal: 0 },
+  chipText: { fontSize: 15, fontFamily: chatFont.medium },
+  focusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 18,
+    marginTop: 4,
+    marginBottom: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 16,
+  },
+  focusText: { flex: 1, fontSize: 14, fontFamily: chatFont.medium },
   largeTitle: {
     fontSize: 30,
     fontFamily: chatFont.bold,

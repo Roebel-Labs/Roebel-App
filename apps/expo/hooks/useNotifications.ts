@@ -24,6 +24,8 @@ import {
 } from '@/lib/supabase-notifications';
 import { EventCategory, EVENT_CATEGORIES } from '@/lib/categories';
 import { getActiveConversationId } from '@/lib/active-conversation';
+import { focusFor, getChatPrefs, soundIdFor } from '@/lib/chat-plus/prefs';
+import { playChatSound } from '@/lib/chat-plus/sound';
 import { useConsent } from '@/context/ConsentContext';
 import { useWalletBoot } from '@/context/WalletBootContext';
 
@@ -50,6 +52,27 @@ Notifications.setNotificationHandler({
         shouldSetBadge: false,
         shouldShowBanner: false,
         shouldShowList: false,
+      };
+    }
+    // Chat extras: a focus schedule silences the DM; a chosen chat tone replaces the system sound.
+    if (data?.type === 'direct_message' && data.conversationId) {
+      const prefs = getChatPrefs();
+      if (focusFor(prefs, data.conversationId)) {
+        return {
+          shouldShowAlert: false,
+          shouldPlaySound: false,
+          shouldSetBadge: true,
+          shouldShowBanner: false,
+          shouldShowList: true,
+        };
+      }
+      const played = playChatSound(soundIdFor(prefs, data.conversationId));
+      return {
+        shouldShowAlert: true,
+        shouldPlaySound: !played,
+        shouldSetBadge: true,
+        shouldShowBanner: true,
+        shouldShowList: true,
       };
     }
     return {

@@ -75,6 +75,7 @@
     "date-fns": "^3.6.0",
     "events": "3.3.0",
     "expo": "^56.0.21",
+    "expo-alternate-app-icons": "11.0.0",
     "expo-application": "~56.0.3",
     "expo-audio": "~56.0.13",
     "expo-blur": "~56.0.4",

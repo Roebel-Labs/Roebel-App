@@ -11,6 +11,7 @@ import { useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { useRewards } from '@/context/RewardsContext';
 import type { LootboxReward, LootboxRewardType } from '@/lib/supabase-rewards';
+import { FREE_STICKERS } from '@/lib/chat-plus/stickers';
 
 type Props = {
   onClose: () => void;
@@ -134,6 +135,13 @@ export default function StickerEmojiPicker({
         >
           {stickersEnabled && (
             <>
+              <StickerSection
+                title="Röbel-Freunde"
+                rewards={FREE_STICKERS}
+                emptyHint=""
+                onPickSticker={onPickSticker}
+                onEmptyPress={() => {}}
+              />
               <StickerSection
                 title="Animierte Sticker"
                 rewards={stickersByType.animated_sticker}

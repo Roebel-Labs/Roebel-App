@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -26,7 +26,10 @@ import UserAvatarWithFrame from '@/components/UserAvatarWithFrame';
 import { Skeleton } from '@/components/SkeletonLoader';
 import { ChatLoadingSkeletons } from '@/components/messages/MessageBubbleSkeleton';
 import { safeDisplayName, type Message } from '@/lib/supabase-messages';
-import { resetDecrypted } from '@/components/DecryptText';
+import { Image } from 'expo-image';
+import { focusFor, soundIdFor, themeIdFor, togglePinned, useChatPrefs, MAX_PINNED } from '@/lib/chat-plus/prefs';
+import { themeColor, WALLPAPER_SOURCE } from '@/lib/chat-plus/catalog';
+import { playChatSound } from '@/lib/chat-plus/sound';
 import { setActiveConversationId } from '@/lib/active-conversation';
 import { openAuthorProfile, canOpenProfile } from '@/lib/profile-navigation';
 
@@ -36,7 +39,6 @@ import { formatPrice } from '@/components/messages/ListingCard';
 import { chatFont, chatSize, haloShadow, useChatTokens } from '@/components/chat/tokens';
 import LockIcon from '@/assets/icons/square-lock-02.svg';
 
-const REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
 export default function ChatScreen() {
   const router = useRouter();
@@ -103,11 +105,10 @@ export default function ChatScreen() {
     }
   }, [conversationId, markConversationRead]);
 
-  // Replay the "decrypt" reveal for every message each time a chat is opened,
-  // so the load reads as if the messages are being decrypted.
-  useEffect(() => {
-    resetDecrypted();
-  }, [conversationId]);
+  // Chat extras: design, wallpaper, default reactions, tone.
+  const prefs = useChatPrefs();
+  const ownBubbleColor = conversationId ? themeColor(themeIdFor(prefs, conversationId)) : null;
+  const isPinned = !!conversationId && prefs.pinned.includes(conversationId);
 
   // Tell the push handler this conversation is on screen so it suppresses
   // foreground DM banners for it. Cleared when the screen loses focus.
@@ -138,6 +139,20 @@ export default function ChatScreen() {
     peerAccount,
     myAccountId,
   } = useConversation(conversationId || '');
+
+  // Incoming message while this chat is open → its tone (unless a focus schedule mutes it).
+  const newestIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    const newest = messages[0];
+    if (!newest) return;
+    const prev = newestIdRef.current;
+    newestIdRef.current = newest.id;
+    if (!prev || prev === newest.id) return;
+    if (newest.sender_account_id === myAccountId || !conversationId) return;
+    if (focusFor(prefs, conversationId)) return;
+    playChatSound(soundIdFor(prefs, conversationId));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages[0]?.id]);
 
   // Background payment failures surface as a snackbar (the optimistic
   // bubble has already been removed by the hook).
@@ -286,6 +301,7 @@ export default function ChatScreen() {
       onToggleReaction={xmtpActive ? handleToggleReaction : undefined}
       onPressPayment={handleOpenPaymentDetails}
       showRead={item.id === readMessageId}
+      ownBubbleColor={ownBubbleColor}
     />
   );
 
@@ -295,6 +311,15 @@ export default function ChatScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: t.background }]}>
+      {prefs.wallpaper ? (
+        <Image
+          source={WALLPAPER_SOURCE}
+          style={[StyleSheet.absoluteFill, styles.wallpaper]}
+          contentFit="cover"
+          tintColor={t.textTertiary}
+          pointerEvents="none"
+        />
+      ) : null}
       <View style={styles.flex}>
         {isLoadingMessages && messages.length === 0 ? (
           <View style={[styles.flex, { paddingTop: headerHeight }]}>
@@ -414,11 +439,9 @@ export default function ChatScreen() {
           )}
         </Pressable>
         <View style={styles.flex} />
-        {xmtpActive ? (
-          <GlassCircleButton accessibilityLabel="Mehr" onPress={() => setShowMenu(true)}>
-            <Feather name="more-horizontal" size={24} color={t.icon} />
-          </GlassCircleButton>
-        ) : null}
+        <GlassCircleButton accessibilityLabel="Mehr" onPress={() => setShowMenu(true)}>
+          <Feather name="more-horizontal" size={24} color={t.icon} />
+        </GlassCircleButton>
       </View>
 
       {/* Blocked banner — floating card under the header */}
@@ -468,7 +491,7 @@ export default function ChatScreen() {
       >
         <Pressable style={styles.reactionBackdrop} onPress={() => setReactionTarget(null)}>
           <View style={[styles.reactionBar, { backgroundColor: t.surface }, haloShadow(t, true)]}>
-            {REACTION_EMOJIS.map((emoji) => (
+            {prefs.reactions.map((emoji) => (
               <Pressable
                 key={emoji}
                 style={styles.reactionOption}
@@ -494,13 +517,46 @@ export default function ChatScreen() {
               style={styles.menuItem}
               onPress={() => {
                 setShowMenu(false);
-                (isBlocked ? unblockPeer() : blockPeer()).catch(() => {});
+                router.push({ pathname: '/messages/plus/theme', params: { conversationId, name: peerDisplayName } } as any);
               }}
             >
-              <Text style={[styles.menuItemText, { color: isBlocked ? t.textPrimary : colors.error }]}>
-                {isBlocked ? 'Blockierung aufheben' : 'Blockieren'}
+              <Text style={[styles.menuItemText, { color: t.textPrimary }]}>Chat-Design</Text>
+            </Pressable>
+            <Pressable
+              style={styles.menuItem}
+              onPress={() => {
+                setShowMenu(false);
+                router.push({ pathname: '/messages/plus/sounds', params: { conversationId, name: peerDisplayName } } as any);
+              }}
+            >
+              <Text style={[styles.menuItemText, { color: t.textPrimary }]}>Ton</Text>
+            </Pressable>
+            <Pressable
+              style={styles.menuItem}
+              onPress={() => {
+                setShowMenu(false);
+                if (conversationId && togglePinned(conversationId) === 'full') {
+                  showSnackbar({ message: `Du kannst bis zu ${MAX_PINNED} Chats anpinnen.` });
+                }
+              }}
+            >
+              <Text style={[styles.menuItemText, { color: t.textPrimary }]}>
+                {isPinned ? 'Nicht mehr anpinnen' : 'Anpinnen'}
               </Text>
             </Pressable>
+            {xmtpActive ? (
+              <Pressable
+                style={styles.menuItem}
+                onPress={() => {
+                  setShowMenu(false);
+                  (isBlocked ? unblockPeer() : blockPeer()).catch(() => {});
+                }}
+              >
+                <Text style={[styles.menuItemText, { color: isBlocked ? t.textPrimary : colors.error }]}>
+                  {isBlocked ? 'Blockierung aufheben' : 'Blockieren'}
+                </Text>
+              </Pressable>
+            ) : null}
             <Pressable style={styles.menuItem} onPress={() => setShowMenu(false)}>
               <Text style={[styles.menuItemText, { color: t.textSecondary }]}>Abbrechen</Text>
             </Pressable>
@@ -552,6 +608,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
+  wallpaper: { opacity: 0.16 },
   encryptionNotice: {
     flexDirection: 'row',
     alignItems: 'center',

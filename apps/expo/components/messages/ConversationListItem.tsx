@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { chatFont, useChatTokens } from '@/components/chat/tokens';
 import UserAvatarWithFrame from '@/components/UserAvatarWithFrame';
 import { safeDisplayName, type ConversationWithLastMessage } from '@/lib/supabase-messages';
@@ -13,6 +14,12 @@ export const AVATAR_RADIUS = 20;
 type Props = {
   conversation: ConversationWithLastMessage;
   onPress: () => void;
+  onLongPress?: () => void;
+  pinned?: boolean;
+  /** Muted by a focus schedule right now. */
+  muted?: boolean;
+  /** Chat-design colour → used for the unread dot / time. */
+  accent?: string | null;
 };
 
 function formatTimestamp(isoDate: string): string {
@@ -45,7 +52,7 @@ function getPreviewText(message: ConversationWithLastMessage['lastMessage']): st
   return cleanNotificationBody(message.content ?? '');
 }
 
-export default function ConversationListItem({ conversation, onPress }: Props) {
+export default function ConversationListItem({ conversation, onPress, onLongPress, pinned, muted, accent }: Props) {
   const t = useChatTokens();
   const {
     peerName,
@@ -69,6 +76,8 @@ export default function ConversationListItem({ conversation, onPress }: Props) {
     <Pressable
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.chipBackground }]}
       onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={350}
       accessibilityRole="button"
       accessibilityLabel={`${displayName}, ${preview}`}
     >
@@ -88,7 +97,7 @@ export default function ConversationListItem({ conversation, onPress }: Props) {
             {displayName}
           </Text>
           {lastMessage && (
-            <Text style={[styles.time, { color: hasUnread ? t.link : t.textTertiary }]}>
+            <Text style={[styles.time, { color: hasUnread ? accent ?? t.link : t.textTertiary }]}>
               {formatTimestamp(lastMessage.created_at)}
             </Text>
           )}
@@ -104,7 +113,9 @@ export default function ConversationListItem({ conversation, onPress }: Props) {
           >
             {preview}
           </Text>
-          {hasUnread && <View style={[styles.unreadDot, { backgroundColor: t.link }]} />}
+          {muted ? <Feather name="bell-off" size={15} color={t.textTertiary} style={styles.flag} /> : null}
+          {pinned ? <Feather name="map-pin" size={15} color={t.textTertiary} style={styles.flag} /> : null}
+          {hasUnread && <View style={[styles.unreadDot, { backgroundColor: muted ? t.textTertiary : accent ?? t.link }]} />}
         </View>
       </View>
     </Pressable>
@@ -112,6 +123,7 @@ export default function ConversationListItem({ conversation, onPress }: Props) {
 }
 
 const styles = StyleSheet.create({
+  flag: { marginLeft: 6 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
