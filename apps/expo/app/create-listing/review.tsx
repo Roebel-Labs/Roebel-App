@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { View, Text, Pressable, ScrollView, Alert, ActivityIndicator, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, Pressable, ScrollView, Alert, ActivityIndicator, StyleSheet, Switch } from 'react-native';
+import { fetchBookingInfo, type BookingEventType } from '@/lib/booking';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
@@ -40,6 +41,21 @@ export default function CreateListingReviewScreen() {
 
   const typeInfo = state.listingType ? LISTING_TYPE_LABELS[state.listingType] : null;
 
+  // Verknüpfungen: with Calendly connected, the listing can offer "Termin buchen" right away (off by default).
+  const [bookingTypes, setBookingTypes] = useState<BookingEventType[]>([]);
+  const [bookingUri, setBookingUri] = useState<string | null>(null);
+  const wallet = account?.address?.toLowerCase() ?? null;
+  useEffect(() => {
+    if (!wallet) return;
+    let alive = true;
+    void fetchBookingInfo(wallet, { slots: false }).then((r) => {
+      if (alive && r.ok) setBookingTypes(r.data.event_types);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [wallet]);
+
   const handleSubmit = async () => {
     const walletAddress = account?.address;
     if (!walletAddress || !state.listingType || !state.title.trim()) return;
@@ -58,6 +74,7 @@ export default function CreateListingReviewScreen() {
         neighborhood: state.neighborhood.trim() || undefined,
         media_urls: state.mediaUrls.length > 0 ? state.mediaUrls : undefined,
         listing_type: state.listingType,
+        booking_event_type_uri: bookingUri && bookingTypes.some((t) => t.uri === bookingUri) ? bookingUri : null,
       };
 
       let listing;
@@ -156,6 +173,42 @@ export default function CreateListingReviewScreen() {
           </Text>
         </SectionCard>
 
+        {/* Terminbuchung (only when Calendly is connected under Verknüpfungen) */}
+        {bookingTypes.length > 0 ? (
+          <View style={[styles.sectionCard, { backgroundColor: colors.surface }]}>
+            <View style={styles.sectionCardHeader}>
+              <Text style={[styles.sectionCardTitle, { color: colors.textSecondary }]}>Terminbuchung</Text>
+            </View>
+            <View style={styles.bookingRow}>
+              <Text style={[styles.infoName, styles.bookingLabel, { color: colors.textPrimary }]}>„Termin buchen“ anzeigen</Text>
+              <Switch
+                value={!!bookingUri}
+                onValueChange={(on) => setBookingUri(on ? bookingUri ?? bookingTypes[0].uri : null)}
+                accessibilityLabel="Termin buchen anzeigen"
+              />
+            </View>
+            {bookingUri && bookingTypes.length > 1 ? (
+              <View style={styles.bookingChips}>
+                {bookingTypes.map((t) => (
+                  <Pressable
+                    key={t.uri}
+                    onPress={() => setBookingUri(t.uri)}
+                    style={[styles.bookingChip, { backgroundColor: bookingUri === t.uri ? colors.primary : colors.background }]}
+                  >
+                    <Text style={[styles.bookingChipText, { color: bookingUri === t.uri ? colors.onPrimary : colors.textPrimary }]}>
+                      {t.name} · {t.duration} Min.
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : bookingUri ? (
+              <Text style={[styles.infoDescription, { color: colors.textSecondary }]}>
+                {bookingTypes[0].name} · {bookingTypes[0].duration} Min.
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
@@ -195,6 +248,11 @@ function SectionCard({
 }
 
 const styles = StyleSheet.create({
+  bookingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44 },
+  bookingLabel: { flex: 1 },
+  bookingChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
+  bookingChip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  bookingChipText: { fontFamily: 'MonaSans-Medium', fontSize: 13 },
   safeArea: { flex: 1 },
   scrollView: { flex: 1, paddingHorizontal: 24, paddingTop: 24 },
   title: { fontSize: 26, fontFamily: 'MonaSans-Bold', marginBottom: 8 },

@@ -145,6 +145,7 @@ export async function createMarketplaceListing(listing: {
   neighborhood?: string;
   media_urls?: string[];
   listing_type?: 'product' | 'service';
+  booking_event_type_uri?: string | null;
 }): Promise<MarketplaceListingRecord | null> {
   const { data, error } = await supabase
     .from('marketplace_listings')
@@ -233,6 +234,7 @@ export async function createOrgListing(
     neighborhood?: string;
     media_urls?: string[];
     listing_type: 'product' | 'service';
+    booking_event_type_uri?: string | null;
   }
 ): Promise<MarketplaceListingRecord | null> {
   const { data, error } = await supabase

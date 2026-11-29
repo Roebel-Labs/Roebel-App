@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useActiveAccount } from 'thirdweb/react';
@@ -212,11 +213,15 @@ export default function BookingScreen() {
   }
 
   const whatRow = (
-    <View style={[styles.row, { backgroundColor: card }]}>
-      <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>Was</Text>
-      <Text style={[styles.rowValue, { color: ink }]} numberOfLines={2}>
+    // Design: label, one truncated line, the listing photo on the right.
+    <View style={[styles.whatRow, { backgroundColor: card }]}>
+      <Text style={[styles.whatLabel, { color: colors.textSecondary }]}>Was</Text>
+      <Text style={[styles.whatTitle, { color: ink }]} numberOfLines={1} ellipsizeMode="tail">
         {et ? `${et.name} · ${et.duration} Min.` : ''}
       </Text>
+      {p.listingImage ? (
+        <Image source={{ uri: String(p.listingImage) }} style={styles.whatThumb} contentFit="cover" accessible={false} />
+      ) : null}
     </View>
   );
 
@@ -429,6 +434,10 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 14, paddingBottom: 130, gap: 12 },
   row: { borderRadius: 18, paddingHorizontal: 20, paddingVertical: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   rowLabel: { fontFamily: fontFamily.regular, fontSize: 14 },
+  whatRow: { borderRadius: 18, paddingLeft: 16, paddingRight: 12, paddingVertical: 10, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  whatLabel: { fontFamily: fontFamily.regular, fontSize: 14 },
+  whatTitle: { flex: 1, fontFamily: fontFamily.semiBold, fontSize: 14 },
+  whatThumb: { width: 36, height: 36, borderRadius: 8 },
   rowValue: { fontFamily: fontFamily.semiBold, fontSize: 14, flexShrink: 1, textAlign: 'right' },
   card: { borderRadius: 28, paddingHorizontal: 18, paddingTop: 24, paddingBottom: 18, gap: 14 },
   h2: { fontFamily: fontFamily.heading, fontSize: 28, marginHorizontal: 6 },
