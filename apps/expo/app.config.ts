@@ -235,10 +235,15 @@ const config: ExpoConfig = {
           // 32-bit ARM for older phones (Play delivers one ABI split per
           // device); internal APKs are universal, so they carry arm64 only
           // (all local AVDs are arm64-v8a).
+          // The agent profile is the exception: Expo Simulators' default
+          // Android image is system-images;android-35;google_apis;x86_64, and
+          // an APK without that ABI does not install.
           buildArchs:
             process.env.EAS_BUILD_PROFILE === 'production'
               ? ['armeabi-v7a', 'arm64-v8a']
-              : ['arm64-v8a'],
+              : process.env.EAS_BUILD_PROFILE === 'agent'
+                ? ['arm64-v8a', 'x86_64']
+                : ['arm64-v8a'],
           unstable_networkInspector: false,
           useLegacyPackaging: false,
           extraProguardRules: '-keep class androidx.** { *; }',

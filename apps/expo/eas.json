@@ -30,6 +30,17 @@
         "simulator": false
       }
     },
+    "agent": {
+      "channel": "agent",
+      "distribution": "internal",
+      "environment": "preview",
+      "android": {
+        "buildType": "apk"
+      },
+      "ios": {
+        "simulator": true
+      }
+    },
     "staging": {
       "channel": "staging",
       "distribution": "internal",
