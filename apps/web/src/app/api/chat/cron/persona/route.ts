@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 
-/** GET /api/chat/cron/persona — Vercel cron every minute (Bearer CRON_SECRET): continues wiki builds, starts daily refreshes. */
+/** GET /api/chat/cron/persona — Hetzner timer every minute (Bearer CRON_SECRET): continues wiki builds, starts daily refreshes. */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {

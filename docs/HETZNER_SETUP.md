@@ -56,7 +56,15 @@ POSTGRES_PASSWORD=...       (choose a strong one)
 Also stand up **Nextcloud via Nextcloud AIO** (its own installer, port 8080 for first-run
 config); Caddy proxies `cloud.roebel.app` → it.
 
-## 6. Hand it to me
+## 6. Web crons that Vercel Hobby cannot schedule
+
+Sub-daily jobs for `www.roebel.app` (chat tasks, chain listener, credentials,
+and the rest of the list) run as systemd timers on this box.
+Install, verify, and rollback: [`scripts/hetzner/web-cron/README.md`](../scripts/hetzner/web-cron/README.md).
+They do not run until those timers are enabled, which should happen after the
+production deploy that removes them from `apps/web/vercel.json`.
+
+## 7. Hand it to me
 
 Give me: the **SSH target** (`netizen@<box-ip>`), confirmation the box is fresh, and
 (optional) a **scoped Hetzner API token** if you want P3 to *create* the box + DNS

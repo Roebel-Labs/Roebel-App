@@ -45,7 +45,7 @@ M1 → M4. Read this in the order the sections are written.
 ┌─ Base mainnet ───────────────────────────────────────────────────────┐
 │ MaciAttesterGovernor (0xffCeE774…2a5b)                                │
 │   ├ setCoordinatorPubKey   ← Governor proposal from generate-key page │
-│   └ ProposalExecuted       → chain-listener polls this every 5 min    │
+│   └ ProposalExecuted       → Hetzner timer polls chain-listener 5 min │
 │ MACI v2 core + Tally       ← coordinator submits proof bundles        │
 └──────────────────────────────────────────────────────────────────────┘
 ```
@@ -97,22 +97,17 @@ fly secrets unset COORDINATOR_PRIV -a roebel-maci-coordinator
 | `SUPABASE_SERVICE_ROLE_KEY` | already configured (used by existing API routes) |
 | `NEXT_PUBLIC_SUPABASE_URL` | already configured |
 
-### 2.2 Vercel cron (M4.B chain listener)
+### 2.2 Chain listener (every 5 minutes, on the Hetzner node)
 
-Add to `vercel.json` (or create it) at the repo root:
+Hobby Vercel accounts reject a cron that runs more than once per day, so
+`GET /api/coordinator/chain-listener` is not in `apps/web/vercel.json`. The
+Hetzner node calls it every 5 minutes (`scripts/hetzner/web-cron/`, timer
+`roebel-web-cron-chain-listener`). The route does not check `CRON_SECRET`;
+the timer sends the bearer header anyway. Install, the pause until the timer
+is enabled, and rollback are in that folder's README. Do not put `*/5` back
+into `vercel.json` while the team is on Hobby: the deploy fails.
 
-```jsonc
-{
-  "crons": [
-    {
-      "path": "/api/coordinator/chain-listener",
-      "schedule": "*/5 * * * *"
-    }
-  ]
-}
-```
-
-Every 5 minutes Vercel hits the chain-listener route, which:
+Every 5 minutes the timer hits the chain-listener route, which:
 1. Reads every `coordinator_key_generations` row with `proposal_id IS NOT NULL`
    and `activated_at IS NULL`.
 2. Calls `governor.state(proposalId)` for each.
@@ -182,7 +177,7 @@ proposal can be executed.
 ### 3.3 Founder (or anyone) executes
 
 Hit **Execute** in `/app/proposals/[proposalId]`. Within 5 minutes the
-chain-listener cron will notice and PATCH `activated_at` on the generation
+Hetzner chain-listener timer will notice and PATCH `activated_at` on the generation
 row. Alternatively the founder can click **Als ausgeführt markieren** on
 the status page and paste the execution tx hash for an immediate update.
 
@@ -521,7 +516,7 @@ positional access (`decoded.args[3]`) instead.
 | Generate-key wizard stuck on "Persistiere…" | Inspect `/api/coordinator/key-generations` server logs — most likely Supabase service-role key not set on Vercel |
 | Tally page shows red "manifest signature invalid" | Reconstructor signed with wrong key. Check `COORDINATOR_ETH_PRIV` on Fly matches `MACI_INFRA.coordinator` |
 | Reconstructor never spawns | `FINALIZE_TOKEN` missing or wrong on Vercel (`COORDINATOR_FINALIZE_TOKEN`) |
-| Active generation never marked activated | Chain listener cron not configured in `vercel.json`, or `BASE_RPC_URL` missing on Vercel |
+| Active generation never marked activated | Chain listener timer not enabled on the Hetzner node (`scripts/hetzner/web-cron/`), or `BASE_RPC_URL` missing on Vercel |
 | `proveOnChain` fails with gas limit | Known issue — handled by `chunkedAddTallyResults`. If still failing, the maci-cli was updated; rebuild Docker image |
 
 ---

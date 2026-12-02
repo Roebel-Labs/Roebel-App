@@ -1,4 +1,5 @@
-// Cron: mirrors the credential register's chain events into the credential_* tables (every 5 min),
+// Hetzner timer every 5 min (not vercel.json; Hobby cannot run it more often):
+// mirrors the credential register's chain events into the credential_* tables,
 // then delivers invitations of on-chain batches that a failed or interrupted delivery left behind,
 // and purges presentation codes whose time ran out (unresolved codes are otherwise never deleted).
 import { NextRequest, NextResponse } from "next/server";

@@ -1,0 +1,13 @@
+[Unit]
+Description=Roebel web cron event-requests (minute 10 of every hour)
+
+[Timer]
+Unit=roebel-web-cron@event-requests.service
+OnCalendar=*-*-* *:10:00
+Timezone=UTC
+AccuracySec=1s
+Persistent=true
+RandomizedDelaySec=0
+
+[Install]
+WantedBy=timers.target

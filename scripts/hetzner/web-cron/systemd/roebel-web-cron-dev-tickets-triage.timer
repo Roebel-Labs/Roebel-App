@@ -1,0 +1,13 @@
+[Unit]
+Description=Roebel web cron dev-tickets-triage (every 6 hours at minute 0)
+
+[Timer]
+Unit=roebel-web-cron@dev-tickets-triage.service
+OnCalendar=*-*-* 00/6:00:00
+Timezone=UTC
+AccuracySec=1s
+Persistent=true
+RandomizedDelaySec=0
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=Roebel web cron passkey-recovery-alerts (every 10 minutes)
+
+[Timer]
+Unit=roebel-web-cron@passkey-recovery-alerts.service
+OnCalendar=*-*-* *:0/10:00
+Timezone=UTC
+AccuracySec=1s
+Persistent=true
+RandomizedDelaySec=0
+
+[Install]
+WantedBy=timers.target

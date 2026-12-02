@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-/** Vercel cron (GET + Bearer CRON_SECRET). */
+/** Hetzner timer every 6 hours (GET + Bearer CRON_SECRET). Not a Vercel cron. */
 export async function GET(req: NextRequest) {
   const authHeader = req.headers.get("authorization");
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {

@@ -11,10 +11,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * to its registered devices (PASSKEY_PUSH_ALERTS_ENABLED=1). Idempotent per (wallet, recovery
  * nonce, channel).
  *
- * Scheduled in vercel.json (every 10 minutes). Vercel runs crons on the PRODUCTION deployment only:
- * preview deployments never call this route on a schedule. It stays a no-op (503) until one of
- * the two channel flags and PASSKEY_EMAIL_STORE=supabase are set (the cursor and the sent-alert
- * claims must survive between runs; the in-memory store is refused).
+ * Every 10 minutes the Hetzner timer (`scripts/hetzner/web-cron/`) sends GET.
+ * Not in vercel.json: Hobby rejects a schedule that runs more than once a day.
+ * It stays a no-op (503) until one of the two channel flags and
+ * PASSKEY_EMAIL_STORE=supabase are set (the cursor and the sent-alert claims
+ * must survive between runs; the in-memory store is refused).
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

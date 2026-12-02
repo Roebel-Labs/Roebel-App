@@ -62,7 +62,7 @@ A passkey user MAY add an email. It is used ONLY for recovery alerts ("Jemand st
 **Gates (Max):**
 1. Apply `20260927_passkey_contact_email.sql`.
 2. Vercel Preview env: `PASSKEY_EMAIL_ENABLED=1`, `PASSKEY_EMAIL_STORE=supabase` (only after gate 1; unset = in-memory, which breaks when start and verify hit different instances), confirm `RESEND_API_KEY` is present on Preview, `CRON_SECRET` for the alert route.
-3. Add the cron to `vercel.json`, e.g. `{"path": "/api/passkey/recovery-alerts", "schedule": "*/10 * * * *"}` (the 3-day window needs a frequent scan, not a daily one).
+3. The every-10-minute scan is the Hetzner timer in `scripts/hetzner/web-cron/` (a `*/10` entry in `vercel.json` fails deployment on Hobby). The 3-day window needs that frequent scan, not a daily one.
 4. Production gates: a shared rate limiter (Postgres or Upstash) instead of the in-memory one; privacy text (Datenschutzerklärung) naming this purpose-bound address.
 
 ## Device test 2026-09-27 + polish (`feat/passkey-polish`)
@@ -219,9 +219,9 @@ SecureStore read in `boot-source.ts`; only `load` / `connect` import the sign-in
 affect someone who really holds a passkey session. Production below runtime 3.8.0 builds no passkey source and boots
 exactly as before.
 
-**Other.** The recovery-alert cron (`/api/passkey/recovery-alerts`, every 10 minutes, `CRON_SECRET` bearer) is now in
-`apps/web/vercel.json` (Vercel runs crons on the production deployment only; the route answers 503 until the email
-flags and the Supabase store are set). The warning-email limiter is shared when `PASSKEY_RATE_LIMIT_STORE=supabase`; if the store is
+**Other.** The recovery-alert job (`GET /api/passkey/recovery-alerts`, every 10 minutes, `CRON_SECRET` bearer) runs
+on the Hetzner node (`scripts/hetzner/web-cron/`), not from `vercel.json` — Hobby cannot schedule it more than once
+a day. The route answers 503 until the email flags and the Supabase store are set, so that timer fails until the flags are on. The warning-email limiter is shared when `PASSKEY_RATE_LIMIT_STORE=supabase`; if the store is
 down, `start` answers 503 `store_unavailable` and sends nothing. The consent processor list still names the provider
 on purpose (DSGVO). A Safe can join Circles (fork proof `contracts/passkey-accounts/test/SafeCircles.t.sol`).
 

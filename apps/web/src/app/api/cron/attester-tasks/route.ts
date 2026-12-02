@@ -1,4 +1,4 @@
-// Cron (every 5 min): attesters get an in-app notice and a push for each org registration request
+// Hetzner timer every 5 min (not vercel.json): attesters get an in-app notice and a push for each org registration request
 // that waits for their vote. Told once per request and attester (the notifications row is the marker).
 import { NextRequest, NextResponse } from "next/server";
 import { createPublicClient, http, parseAbi, type Address, type Hex } from "viem";

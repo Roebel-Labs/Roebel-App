@@ -1,0 +1,13 @@
+[Unit]
+Description=Roebel web cron chat-routines (every 5 minutes)
+
+[Timer]
+Unit=roebel-web-cron@chat-routines.service
+OnCalendar=*-*-* *:0/5:00
+Timezone=UTC
+AccuracySec=1s
+Persistent=true
+RandomizedDelaySec=0
+
+[Install]
+WantedBy=timers.target

@@ -6,8 +6,11 @@ import { MACI_INFRA } from "@/lib/maci-config";
 /**
  * GET /api/coordinator/chain-listener
  *
- * Server-side poll runner (intended to be invoked by a Vercel cron, e.g.
- * every 5 minutes, via `vercel.json`'s `crons` block — see runbook).
+ * Server-side poll runner. Every 5 minutes the Hetzner timer
+ * (`scripts/hetzner/web-cron/`, instance `chain-listener`) sends GET.
+ * Not a Vercel cron: Hobby rejects a schedule that runs more than once
+ * a day. This route does not check `CRON_SECRET`; the timer sends the
+ * bearer header anyway.
  *
  * For every generation row that has a proposal_id but no activated_at,
  * we ask the Governor whether the proposal's state == 7 (Executed). If

@@ -1,4 +1,4 @@
-// Cron (every 5 min): instant event badges through the node delegate key. For every badge type
+// Hetzner timer every 5 min (not vercel.json): instant event badges through the node delegate key. For every badge type
 // whose org appointed the node key, inside the event's window, one small addBatch of new
 // attendees (lib/credentials/badge-delegate.ts). Off unless CREDENTIAL_BADGE_DELEGATE_KEY is set
 // and app_settings.credentials_badge_delegate_enabled is 'true'.
