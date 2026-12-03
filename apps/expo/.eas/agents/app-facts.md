@@ -1,0 +1,8 @@
+- The interface is German. The app name on screen is "Röbel".
+- A fresh install can show a navy splash, then a full-screen Datenschutz screen. Its eyebrow is "Datenschutz" and its headline is "Du behältst die Kontrolle." The buttons are "Alle akzeptieren", "Anpassen", and "Nur Notwendige".
+- A logged-out welcome screen is titled "Willkommen in Röbel". "Erst mal umsehen" leaves it without an account. "Loslegen" starts account setup.
+- A guest is not signed in. The bottom bar then shows "Austausch", "Erkunden", and "Profil". "Chat" and "Dashboard" are not in the guest bar.
+- Erkunden is the screen after a guest leaves the first-launch screens. It has a search field that starts with "Suchen nach", chips including "Events" and "News", and a "Karte" button.
+- Profil, while signed out, shows "Noch keinen Account" and "Jetzt Anmelden".
+- Optional sheets are titled "Benachrichtigungen aktivieren" (close control "Schließen" or "✕") and "Pushnachrichten" (dismiss control "Nein, Danke").
+- Do not sign in, sign up, post, comment, vote, pay, buy a ticket, follow anyone, subscribe to a newsletter, or submit a form. Those actions write data on the server that other lanes can read.
