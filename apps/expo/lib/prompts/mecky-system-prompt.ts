@@ -1,5 +1,5 @@
 /**
- * System prompt for Mecky — the Röbel App AI assistant
+ * System prompt for Mecky — the Ortis AI assistant
  */
 
 function getModePersona(mode?: 'tourist' | 'citizen' | 'org'): string {

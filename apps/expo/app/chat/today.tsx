@@ -457,7 +457,7 @@ function Onboarding({
   const connected = status.sources.google;
   const sources: { label: string; value: string; ok: boolean }[] = [
     { label: 'Google (Kalender, Gmail)', value: connected ? 'Verbunden' : 'Nicht verbunden', ok: connected },
-    { label: 'Röbel App', value: 'Immer verbunden', ok: true },
+    { label: 'Ortis', value: 'Immer verbunden', ok: true },
     { label: 'Importe aus Claude oder ChatGPT', value: String(status.sources.imports), ok: status.sources.imports > 0 },
   ];
   return (

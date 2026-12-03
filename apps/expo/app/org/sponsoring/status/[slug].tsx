@@ -250,7 +250,7 @@ export default function SponsoringStatusScreen() {
               <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Gut zu wissen</Text>
               {[
                 'Samstag, 7. November – den ganzen Tag live',
-                'In der Röbel App, auf YouTube und Facebook',
+                'In Ortis, auf YouTube und Facebook',
                 isCustom ? 'Euer 15-Sekunden-Spot läuft in jeder Pause' : 'Euer Logo läuft im Vollbild in den Pausen',
                 'Im Stream als „Werbung“ gekennzeichnet',
                 'Die Rechnung kommt per E-Mail',

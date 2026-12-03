@@ -165,7 +165,7 @@ export default function SponsoringDetailScreen() {
   };
 
   const share = () => {
-    Share.share({ message: `Wir sind beim DanceCup-Livestream dabei! Am Samstag, 7. November, live in der Röbel App, auf YouTube und Facebook. – ${orgName}` }).catch(() => undefined);
+    Share.share({ message: `Wir sind beim DanceCup-Livestream dabei! Am Samstag, 7. November, live in Ortis, auf YouTube und Facebook. – ${orgName}` }).catch(() => undefined);
   };
 
   // ── render ────────────────────────────────────────────────────────────────
@@ -247,7 +247,7 @@ export default function SponsoringDetailScreen() {
           <View style={styles.intro}>
             <Text style={[styles.title, { color: colors.textPrimary }]}>Eure Werbung vor ganz Röbel</Text>
             <Text style={[styles.body, { color: colors.textSecondary }]}>
-              Der DanceCup läuft live in der Röbel App, auf YouTube und Facebook. Zwischen den Runden zeigen wir eure Werbung im Vollbild – professionell eingebaut, als Werbung gekennzeichnet.
+              Der DanceCup läuft live in Ortis, auf YouTube und Facebook. Zwischen den Runden zeigen wir eure Werbung im Vollbild – professionell eingebaut, als Werbung gekennzeichnet.
             </Text>
           </View>
         )}

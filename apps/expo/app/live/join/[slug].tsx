@@ -310,7 +310,7 @@ export default function LiveGuestJoinScreen() {
 
   if (!supported) {
     return message('cloud-download-outline', 'Bitte App aktualisieren',
-      'Zum Dazuschalten brauchst du die neueste Version der Röbel App aus dem App Store bzw. Google Play.');
+      'Zum Dazuschalten brauchst du die neueste Version von Ortis aus dem App Store bzw. Google Play.');
   }
   if (loading) {
     return (

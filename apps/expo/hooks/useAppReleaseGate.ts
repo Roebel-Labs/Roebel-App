@@ -24,7 +24,7 @@ type UseAppReleaseGateResult = {
 
 const DEFAULT_TITLE = 'Update verfügbar';
 const DEFAULT_BODY =
-  'Eine neue Version der Röbel App ist verfügbar. Aktualisiere jetzt, um die neuesten Funktionen und Verbesserungen zu erhalten.';
+  'Eine neue Version von Ortis ist verfügbar. Aktualisiere jetzt, um die neuesten Funktionen und Verbesserungen zu erhalten.';
 const DEFAULT_CTA = 'Jetzt aktualisieren';
 const DEFAULT_DISMISS = 'Später';
 

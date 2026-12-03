@@ -282,7 +282,7 @@ export default function MiniAppDetailScreen() {
 
   const handleShare = useCallback(() => {
     if (!app) return;
-    const message = `${app.name} – Mini-App in der Röbel App`;
+    const message = `${app.name} – Mini-App in Ortis`;
     void Share.share(
       Platform.OS === 'ios'
         ? { message, url: app.homeUrl }

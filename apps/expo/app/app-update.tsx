@@ -89,7 +89,7 @@ export default function AppUpdateModalScreen() {
           </View>
         )}
 
-        <Text style={[styles.eyebrow, { color: colors.textSecondary }]}>Röbel App</Text>
+        <Text style={[styles.eyebrow, { color: colors.textSecondary }]}>Ortis</Text>
         <Text style={[styles.headline, { color: colors.textPrimary }]}>{title}</Text>
         <Text style={[styles.lede, { color: colors.textSecondary }]}>{body}</Text>
 

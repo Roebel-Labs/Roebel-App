@@ -16,7 +16,7 @@ export default function InstallAppCard() {
       {canPrompt ? (
         <>
           <Text style={[styles.body, { color: colors.textSecondary }]}>
-            Installiere die Röbel App auf deinem Startbildschirm — ohne App Store.
+            Installiere Ortis auf deinem Startbildschirm — ohne App Store.
           </Text>
           <Pressable
             onPress={promptInstall}
@@ -28,7 +28,7 @@ export default function InstallAppCard() {
         </>
       ) : (
         <Text style={[styles.body, { color: colors.textSecondary }]}>
-          Öffne diese Seite in Safari und tippe auf das Teilen-Symbol, wähle dann „Zum Home-Bildschirm", um die Röbel App zu installieren.
+          Öffne diese Seite in Safari und tippe auf das Teilen-Symbol, wähle dann „Zum Home-Bildschirm", um Ortis zu installieren.
         </Text>
       )}
     </View>

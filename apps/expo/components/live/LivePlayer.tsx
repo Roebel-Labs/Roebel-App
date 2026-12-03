@@ -61,7 +61,7 @@ async function loadSource(player: VideoPlayer, uri: string, show: LiveShow) {
   const source = {
     uri,
     contentType: 'auto' as const,
-    metadata: { title: show.title, artist: 'Röbel App · Live', artwork: show.poster_url ?? undefined },
+    metadata: { title: show.title, artist: 'Ortis · Live', artwork: show.poster_url ?? undefined },
   };
   try {
     if (typeof player.replaceAsync === 'function') await player.replaceAsync(source);

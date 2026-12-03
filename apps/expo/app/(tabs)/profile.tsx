@@ -413,7 +413,7 @@ export default function ProfileScreen() {
                   )}
                   {showGrid && <ProfileActionGrid items={PERSONAL_PROFILE_ACTIONS} />}
                   {(isCitizen || isAspiringCitizen || wantsToBeCitizen) && (
-                    <StoryCollectionsBar collections={storyCollections} heading="Lerne mehr über die Röbel App" />
+                    <StoryCollectionsBar collections={storyCollections} heading="Lerne mehr über Ortis" />
                   )}
                   <ProfileMenu variant="personal" gridless={!showGrid} />
                 </ProfileSheet>

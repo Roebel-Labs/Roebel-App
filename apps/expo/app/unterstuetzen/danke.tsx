@@ -11,7 +11,7 @@ import { confirmAppSupport } from '@/lib/app-support';
 const ILLUSTRATION = require('@/assets/illustration/christmas/kasse_christmas.webp');
 
 /**
- * Thank-you screen after every successful "Röbel App unterstützen" payment. Reached from the support
+ * Thank-you screen after every successful "Ortis unterstützen" payment. Reached from the support
  * screen (with amount/interval/name) or from the web return page deep link (support_id only).
  * Settles the support right away so it is on the public list when they go back.
  */
@@ -44,7 +44,7 @@ export default function UnterstuetzenDankeScreen() {
           <Text style={[styles.headline, { color: colors.textPrimary }]}>{name ? `Danke, ${name}!` : 'Danke!'}</Text>
           <Text style={[styles.text, { color: colors.textSecondary }]}>
             {what ? `Deine Unterstützung von ${what} ` : 'Deine Unterstützung '}
-            hilft uns, die Röbel App weiter zu betreiben und für alle in Röbel besser zu machen.
+            hilft uns, Ortis weiter zu betreiben und für alle in Röbel besser zu machen.
           </Text>
           {monthly && (
             <Text style={[styles.text, { color: colors.textSecondary }]}>

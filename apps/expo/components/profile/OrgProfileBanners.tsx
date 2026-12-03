@@ -9,7 +9,7 @@ import SupportBanner from '@/components/christmas/SupportBanner';
 import BannerCarousel, { type BannerSlide } from '@/components/profile/BannerCarousel';
 
 /**
- * Banners on an organisation's profile, as a paged carousel. In the Christmas season "Röbel App
+ * Banners on an organisation's profile, as a paged carousel. In the Christmas season "Ortis
  * unterstützen" leads; then "KI Helfer" (→ Chat tab), "Abzeichen erstellen" is always there; the
  * sponsoring campaign joins while its booking is open.
  */

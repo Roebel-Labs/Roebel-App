@@ -131,7 +131,7 @@ export default function ShowCredentialScreen() {
               </View>
               <Text style={[styles.countdown, { color: colors.textPrimary }]}>{`Gültig noch ${formatLeft(left)}`}</Text>
               <Text style={[styles.hint, { color: colors.textSecondary }]}>
-                Lass den Code mit der Röbel App scannen. Er gilt einmal und nur fünf Minuten.
+                Lass den Code mit Ortis scannen. Er gilt einmal und nur fünf Minuten.
               </Text>
             </>
           ) : busy ? (

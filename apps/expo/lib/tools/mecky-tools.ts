@@ -304,7 +304,7 @@ const meckySearchToolDefinitions: AnthropicToolDefinition[] = [
   {
     name: "reportProblem",
     description:
-      "Meldet einen Fehler, ein Problem oder einen Wunsch des Nutzers ans Röbel-App-Team. WICHTIG: Erst die Zusammenfassung vom Nutzer bestätigen lassen, DANN dieses Tool aufrufen — nie ohne Zustimmung melden.",
+      "Meldet einen Fehler, ein Problem oder einen Wunsch des Nutzers ans Ortis-Team. WICHTIG: Erst die Zusammenfassung vom Nutzer bestätigen lassen, DANN dieses Tool aufrufen — nie ohne Zustimmung melden.",
     input_schema: zodToToolInputSchema(reportProblemSchema),
   },
   {

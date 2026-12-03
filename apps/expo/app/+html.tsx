@@ -35,7 +35,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="Röbel" />
+        <meta name="apple-mobile-web-app-title" content="Ortis" />
         {/* Add any additional <head> elements that you want globally available on web... */}
       </head>
       <body>{children}</body>

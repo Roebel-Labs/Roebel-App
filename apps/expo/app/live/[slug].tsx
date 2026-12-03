@@ -507,7 +507,7 @@ export default function LiveRoomScreen() {
   const share = useCallback(() => {
     const s = showRef.current;
     if (!s) return;
-    void Share.share({ message: `${s.title}: jetzt live in der Röbel App. ${liveShareUrl(s.slug)}` }).catch(() => undefined);
+    void Share.share({ message: `${s.title}: jetzt live in Ortis. ${liveShareUrl(s.slug)}` }).catch(() => undefined);
   }, []);
 
   const openVote = useCallback(() => {

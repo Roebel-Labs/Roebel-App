@@ -1268,7 +1268,7 @@ export default function MiniAppHost({ app, visible, onClose }: Props) {
 
   // Header share → native share sheet with the mini app's link.
   const handleShare = useCallback(() => {
-    const message = `${app.name} – Mini-App in der Röbel App`;
+    const message = `${app.name} – Mini-App in Ortis`;
     void Share.share(
       Platform.OS === 'ios'
         ? { message, url: app.homeUrl }

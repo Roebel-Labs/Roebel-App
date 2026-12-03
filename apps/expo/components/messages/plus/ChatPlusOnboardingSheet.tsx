@@ -114,7 +114,7 @@ export function ChatPlusOnboardingSheet({ onClose }: { onClose: () => void }) {
               </View>
               <Text style={[styles.title, { color: t.textPrimary }]}>Neu in deinen Chats</Text>
               <Text style={[styles.subtitle, { color: t.textSecondary }]}>
-                Mehr Möglichkeiten, die Röbel App zu deiner zu machen – kostenlos.
+                Mehr Möglichkeiten, Ortis zu deiner zu machen – kostenlos.
               </Text>
               <View style={[styles.list, { backgroundColor: t.groupedBackground }]}>
                 {CHAT_PLUS_FEATURES.map((f, i) => (

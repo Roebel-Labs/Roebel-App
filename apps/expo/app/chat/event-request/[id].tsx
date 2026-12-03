@@ -136,7 +136,7 @@ export default function EventRequestScreen() {
           <Text style={[styles.heading, { color: colors.textPrimary }]}>Ist das eure Veranstaltung?</Text>
 
           {!account && (
-            <Text style={[styles.note, { color: colors.textPrimary }]}>Bitte melde dich zuerst in der Röbel App an.</Text>
+            <Text style={[styles.note, { color: colors.textPrimary }]}>Bitte melde dich zuerst in Ortis an.</Text>
           )}
           {account && phase === 'loading' && <ActivityIndicator style={styles.spinner} color={colors.primary} />}
           {phase === 'error' && <Text style={[styles.note, { color: colors.error }]}>{message}</Text>}

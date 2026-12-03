@@ -512,5 +512,5 @@ export function buildReferralShareMessage(
   code: string,
   deepLinkBase = 'https://www.roebel.app/r'
 ): string {
-  return `Hey! Hol dir die Röbel App und wir beide bekommen Münzen: ${deepLinkBase}/${code}`;
+  return `Hey! Hol dir Ortis und wir beide bekommen Münzen: ${deepLinkBase}/${code}`;
 }

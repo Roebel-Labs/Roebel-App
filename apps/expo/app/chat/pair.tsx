@@ -91,7 +91,7 @@ export default function ChatPairScreen() {
         {phase === 'done' && <Text style={[styles.note, { color: colors.textPrimary }]}>Verbunden. Ortis Studio meldet sich gleich an.</Text>}
         {message && <Text style={[styles.note, { color: '#D92D20' }]}>{message}</Text>}
         {!account && phase !== 'loading' && (
-          <Text style={[styles.note, { color: colors.textPrimary }]}>Bitte melde dich zuerst in der Röbel App an.</Text>
+          <Text style={[styles.note, { color: colors.textPrimary }]}>Bitte melde dich zuerst in Ortis an.</Text>
         )}
         <View style={styles.spacer} />
         {pending && phase !== 'done' && account && (

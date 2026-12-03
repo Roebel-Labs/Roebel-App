@@ -102,7 +102,7 @@ export function cleanNotificationTitle(
     case 'post_comment':
       return 'Jemand';
     default:
-      return 'Röbel';
+      return 'Ortis';
   }
 }
 

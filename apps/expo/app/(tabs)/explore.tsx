@@ -453,7 +453,7 @@ export default function ExploreScreen() {
                 {/* At most one fitting mini app, below the first block (suggest only). */}
                 <MiniAppSuggestion />
                 {aboveFold.slice(1, 2).map(renderBlock)}
-                {/* Christmas: "Röbel App unterstützen" after the second block. */}
+                {/* Christmas: "Ortis unterstützen" after the second block. */}
                 {christmas && <SupportBanner marginTop={8} />}
                 {aboveFold.slice(2).map(renderBlock)}
 

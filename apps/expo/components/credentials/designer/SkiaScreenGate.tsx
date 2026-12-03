@@ -7,7 +7,7 @@ import React from 'react';
 import { CredentialScreenFrame, CredentialStatus } from '@/components/credentials/CredentialScreenFrame';
 import { skiaAvailable } from '@/lib/card-design/skia-available';
 
-export const UPDATE_NEEDED = 'Für den Ausweis-Designer brauchst du die neueste Version der Röbel App aus dem App Store bzw. Play Store.';
+export const UPDATE_NEEDED = 'Für den Ausweis-Designer brauchst du die neueste Version von Ortis aus dem App Store bzw. Play Store.';
 
 export function SkiaScreenGate({ title, load }: { title: string; load: () => React.ComponentType }) {
   let Screen: React.ComponentType | null = null;

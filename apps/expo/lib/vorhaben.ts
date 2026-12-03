@@ -341,7 +341,7 @@ export async function fetchContract(proposalKey: string): Promise<ContractView |
   const beneficiary: string = proposal.beneficiary_name ?? '';
   const lines: ContractLine[] = rows.map((r) => {
     const wallet: string | null = r.recipient_wallet ?? null;
-    const recipientName = r.role === 'plattform' ? 'Plattform (Röbel App)'
+    const recipientName = r.role === 'plattform' ? 'Plattform (Ortis)'
       : r.role === 'empfaenger' ? (r.recipient_label || beneficiary || 'Unbekannt')
       : (wallet && names.get(wallet.toLowerCase()) !== 'Unbekannt' ? names.get(wallet.toLowerCase()) : null) || r.recipient_label || 'Unbekannt';
     return {

@@ -72,7 +72,7 @@ const EXPLAINERS: { question: string; answer: string }[] = [
   {
     question: 'Was habe ich davon?',
     answer:
-      'Deine Beiträge hängen nicht mehr allein an der Röbel-App. Andere Städte, andere Programme und KI-Assistenten können sie lesen, ohne dass jemand dazwischen sitzt. Wenn du die App irgendwann nicht mehr nutzt, bleiben deine Beiträge trotzdem deine — unterschrieben mit deinem Schlüssel.',
+      'Deine Beiträge hängen nicht mehr allein an Ortis. Andere Städte, andere Programme und KI-Assistenten können sie lesen, ohne dass jemand dazwischen sitzt. Wenn du die App irgendwann nicht mehr nutzt, bleiben deine Beiträge trotzdem deine — unterschrieben mit deinem Schlüssel.',
   },
   {
     question: 'Wo liegt mein Schlüssel?',
@@ -485,7 +485,7 @@ export default function NostrIdentityScreen() {
                 </Text>
               )}
               <Text style={[styles.buttonNote, { color: colors.textSecondary, marginTop: 10 }]}>
-                Folgen und Stummschaltungen werden mitgenommen. Änderungen in anderen Nostr-Apps übernimmt die Röbel-App noch nicht.
+                Folgen und Stummschaltungen werden mitgenommen. Änderungen in anderen Nostr-Apps übernimmt Ortis noch nicht.
               </Text>
             </View>
           </>

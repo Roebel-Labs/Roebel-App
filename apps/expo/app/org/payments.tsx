@@ -260,7 +260,7 @@ export default function OrgPaymentsScreen() {
                     Verkaufe Tickets für deine Veranstaltungen. Das Geld landet direkt auf dem
                     Stripe-Konto deiner Organisation. Stripe prüft die Organisation
                     (Vereinsregisterauszug, Vorstand mit Ausweis, IBAN auf den Verein). Die Angaben gehen
-                    verschlüsselt direkt an Stripe und werden nicht bei der Röbel App gespeichert.
+                    verschlüsselt direkt an Stripe und werden nicht bei Ortis gespeichert.
                   </Text>
                   {canManage && (
                     <Pressable
@@ -347,7 +347,7 @@ export default function OrgPaymentsScreen() {
                 </Text>
               ) : (
                 <Text style={[styles.sectionBody, { color: colors.textSecondary }]}>
-                  Stripe berechnet 1,5 % + 0,25 € pro Kartenzahlung. Die Röbel App behält eine
+                  Stripe berechnet 1,5 % + 0,25 € pro Kartenzahlung. Ortis behält eine
                   kleine Plattformgebühr (2 % + 0,10 €) pro Bestellung ein. Bei Erstattungen bekommt
                   der Käufer den vollen Betrag zurück.
                 </Text>
@@ -456,7 +456,7 @@ function MollieSection({ entry, canManage, busy, onOnboard, onMoney }: {
             Verkaufe Tickets für deine Veranstaltungen. Das Geld landet direkt auf dem Mollie-Konto
             deiner Organisation. Mollie ist ein Zahlungsanbieter aus den Niederlanden und prüft die
             Organisation (z. B. Registerauszug, Vertretungsberechtigte mit Ausweis, IBAN). Die Angaben
-            gehen direkt an Mollie und werden nicht bei der Röbel App gespeichert.
+            gehen direkt an Mollie und werden nicht bei Ortis gespeichert.
           </Text>
           {canManage && button('Zahlungen einrichten', onOnboard, busy)}
         </>

@@ -170,8 +170,8 @@ export function LiveInfo({ show, viewers, behind, onJumpToLive }: {
 export async function shareShow(show: LiveShow) {
   const url = `${LIVE_WEB_BASE}${encodeURIComponent(show.slug)}`;
   const text = show.status === 'live'
-    ? `${show.title} – jetzt live in der Röbel App`
-    : `${show.title} – in der Röbel App`;
+    ? `${show.title} – jetzt live in Ortis`
+    : `${show.title} – in Ortis`;
   try {
     await Share.share(
       Platform.OS === 'ios' ? { message: text, url } : { message: `${text}: ${url}`, title: show.title },

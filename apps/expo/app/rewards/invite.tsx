@@ -124,7 +124,7 @@ export default function InviteNeighboursScreen() {
       await Share.share({
         message:
           `Hallo ${justInvited.name}, ich habe dich zu den Röbel Münzen eingeladen. ` +
-          'Öffne die Röbel App, gehe zu „Belohnungen“ und tippe auf „Belohnungen erhalten“. ' +
+          'Öffne Ortis, gehe zu „Belohnungen“ und tippe auf „Belohnungen erhalten“. ' +
           `Du startest mit ${WELCOME_BONUS} Röbel Münzen.`,
       });
     } catch {
@@ -354,7 +354,7 @@ export default function InviteNeighboursScreen() {
           </View>
           <Text style={styles.sheetTitle}>{justInvited?.name} ist eingeladen</Text>
           <Text style={styles.sheetBody}>
-            Jetzt fehlt nur noch ein Schritt: {justInvited?.name} öffnet die Röbel App, geht zu
+            Jetzt fehlt nur noch ein Schritt: {justInvited?.name} öffnet Ortis, geht zu
             „Belohnungen“ und tippt auf „Belohnungen erhalten“. Sag am besten kurz Bescheid.
           </Text>
           <Pressable

@@ -67,11 +67,11 @@ export interface AppIconOption {
 export const APP_ICONS: AppIconOption[] = [
   { id: 'default', name: 'Klassisch', preview: require('@/assets/images/icon.png') },
   { id: 'nacht', name: 'Nacht', preview: require('@/assets/images/app-icons/nacht.png') },
-  { id: 'gold', name: 'Gold', preview: require('@/assets/images/app-icons/gold.png') },
-  { id: 'pastell', name: 'Pastell', preview: require('@/assets/images/app-icons/pastell.png') },
-  { id: 'sonnenuntergang', name: 'Abendrot', preview: require('@/assets/images/app-icons/sonnenuntergang.png') },
-  { id: 'minze', name: 'Minze', preview: require('@/assets/images/app-icons/minze.png') },
-  { id: 'winter', name: 'Winter', preview: require('@/assets/images/app-icons/winter.png') },
+  { id: 'stein', name: 'Stein', preview: require('@/assets/images/app-icons/stein.png') },
+  { id: 'sand', name: 'Sand', preview: require('@/assets/images/app-icons/sand.png') },
+  { id: 'wald', name: 'Wald', preview: require('@/assets/images/app-icons/wald.png') },
+  { id: 'see', name: 'See', preview: require('@/assets/images/app-icons/see.png') },
+  { id: 'abend', name: 'Abend', preview: require('@/assets/images/app-icons/abend.png') },
 ];
 
 export type ChatPlusFeatureId =
@@ -107,7 +107,7 @@ export const CHAT_PLUS_FEATURES: ChatPlusFeature[] = [
   {
     id: 'icons',
     title: 'Eigenes App-Symbol',
-    body: 'Wähle, wie die Röbel App auf deinem Startbildschirm aussieht.',
+    body: 'Wähle, wie Ortis auf deinem Startbildschirm aussieht.',
     icon: 'grid',
     route: '/messages/plus/icon',
     cta: 'Symbol wählen',

@@ -180,7 +180,7 @@ const ReviewCard = memo(function ReviewCard({
   const { colors, isDark } = useTheme();
   const name = reviewAuthorName(review);
   const avatar = review.author?.profile_picture_url ?? null;
-  const sub = review.is_ai ? 'KI-Assistent' : review.author?.is_verified_citizen ? 'Verifiziert in Röbel' : 'Röbel-App';
+  const sub = review.is_ai ? 'KI-Assistent' : review.author?.is_verified_citizen ? 'Verifiziert in Röbel' : 'Ortis';
   const long = clamp != null && review.content.length > 140;
   const starColor = isDark ? STAR_DARK : STAR;
 

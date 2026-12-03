@@ -31,7 +31,7 @@ export default function NotInvitedSheet({ visible, onClose, savingInviterName }:
       await Share.share({
         message:
           'Ich möchte bei den Röbel Münzen mitmachen. Lädst du mich ein? ' +
-          'In der Röbel App: „Belohnungen“ → „Nachbarn einladen“ → meinen Namen antippen.',
+          'In Ortis: „Belohnungen“ → „Nachbarn einladen“ → meinen Namen antippen.',
       });
     } catch {
       /* user dismissed the share sheet */
@@ -79,7 +79,7 @@ export default function NotInvitedSheet({ visible, onClose, savingInviterName }:
           </Text>
         </Pressable>
         <Text style={[styles.finePrint, { color: colors.textTertiary }]}>
-          Die Gnosis App ist ein eigenes Konto außerhalb der Röbel App — dein Guthaben dort
+          Die Gnosis App ist ein eigenes Konto außerhalb von Ortis — dein Guthaben dort
           erscheint nicht hier.
         </Text>
 

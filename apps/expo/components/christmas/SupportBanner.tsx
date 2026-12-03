@@ -18,7 +18,7 @@ type Props = {
 };
 
 /**
- * "Weihnachten · Unterstütze die Röbel App" — same shape as the Abzeichen banner: text left, the gift
+ * "Weihnachten · Unterstütze Ortis" — same shape as the Abzeichen banner: text left, the gift
  * illustration right, cut off by the card's bottom edge. Opens /unterstuetzen.
  */
 export default function SupportBanner({ inset = 16, marginTop = 16 }: Props) {
@@ -31,7 +31,7 @@ export default function SupportBanner({ inset = 16, marginTop = 16 }: Props) {
       onPress={() => router.push('/unterstuetzen' as any)}
       scaleTo={0.98}
       accessibilityRole="button"
-      accessibilityLabel={`Weihnachten ${year}: Unterstütze die Röbel App`}
+      accessibilityLabel={`Weihnachten ${year}: Unterstütze Ortis`}
       style={{ marginHorizontal: inset, marginTop }}
     >
       <View style={[styles.shadow, surface]}>
@@ -39,7 +39,7 @@ export default function SupportBanner({ inset = 16, marginTop = 16 }: Props) {
           <View style={styles.textBlock}>
             <Text style={[styles.eyebrow, { color: colors.textSecondary }]}>Weihnachten {year}</Text>
             <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={2}>
-              Unterstütze die Röbel App
+              Unterstütze Ortis
             </Text>
           </View>
           <Image source={ILLUSTRATION} style={styles.illustration} contentFit="contain" accessible={false} />

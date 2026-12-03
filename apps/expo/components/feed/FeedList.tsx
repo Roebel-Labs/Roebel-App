@@ -675,7 +675,7 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
           !(it.data as PostRecord).quoted_post
         ),
     );
-    // Christmas: the "Röbel App unterstützen" card after the 3rd post, then every 15 posts.
+    // Christmas: the "Ortis unterstützen" card after the 3rd post, then every 15 posts.
     let withSupport = visible;
     if (christmas) {
       withSupport = [];

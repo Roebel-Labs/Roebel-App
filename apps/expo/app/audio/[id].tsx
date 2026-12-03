@@ -60,7 +60,7 @@ export default function AudioShowScreen() {
             icon="share-outline"
             label="Teilen"
             onPress={() => {
-              Share.share({ message: `${show.title} – jetzt in der Röbel App anhören` }).catch(() => {});
+              Share.share({ message: `${show.title} – jetzt in Ortis anhören` }).catch(() => {});
             }}
           />
         ) : null}

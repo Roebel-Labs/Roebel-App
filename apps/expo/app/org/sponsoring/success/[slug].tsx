@@ -29,7 +29,7 @@ export default function SponsoringSuccessScreen() {
 
   const toStatus = () => router.replace(`/org/sponsoring/status/${slug}` as any);
   const share = () => {
-    Share.share({ message: `Wir sind beim DanceCup-Livestream dabei! Am Samstag, 7. November, live in der Röbel App, auf YouTube und Facebook. – ${s.orgName}` }).catch(() => undefined);
+    Share.share({ message: `Wir sind beim DanceCup-Livestream dabei! Am Samstag, 7. November, live in Ortis, auf YouTube und Facebook. – ${s.orgName}` }).catch(() => undefined);
   };
 
   return (

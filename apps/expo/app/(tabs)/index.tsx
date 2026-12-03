@@ -664,7 +664,7 @@ function DefaultHome() {
         contentContainerStyle={styles.scrollContent}
       >
         <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>Röbel App</Text>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>Ortis</Text>
           <View style={styles.headerActions}>
             <Pressable
               style={[styles.actionBtn, { backgroundColor: colors.surfaceSecondary }]}

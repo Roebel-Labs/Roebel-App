@@ -48,7 +48,7 @@ function euro(n: number): string {
   return n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-/** "Röbel App unterstützen" — one-time or monthly support via Stripe Checkout. */
+/** "Ortis unterstützen" — one-time or monthly support via Stripe Checkout. */
 export default function UnterstuetzenScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -143,7 +143,7 @@ export default function UnterstuetzenScreen() {
         <Pressable onPress={() => router.back()} style={styles.back} accessibilityRole="button" accessibilityLabel="Zurück" hitSlop={8}>
           <ChevronLeft size={22} color={colors.textPrimary} />
         </Pressable>
-        <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Röbel App unterstützen</Text>
+        <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Ortis unterstützen</Text>
       </View>
 
       {/* Every input (amount, name, comment) scrolls above the keyboard when focused, on both platforms. */}
@@ -166,7 +166,7 @@ export default function UnterstuetzenScreen() {
             <>
               <View style={styles.intro}>
                 <Text style={[styles.headline, { color: ink }]}>DEIN BEITRAG ZÄHLT!</Text>
-                <Text style={[styles.sub, { color: colors.textSecondary }]}>Damit die Röbel App weiter wachsen kann.</Text>
+                <Text style={[styles.sub, { color: colors.textSecondary }]}>Damit Ortis weiter wachsen kann.</Text>
               </View>
 
               <View style={[styles.segment, { backgroundColor: chipBg }]} accessibilityRole="tablist">

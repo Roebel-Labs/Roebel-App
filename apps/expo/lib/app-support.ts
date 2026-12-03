@@ -1,4 +1,4 @@
-// "Röbel App unterstützen" — Stripe Checkout via the web backend (POST /api/app-support), same connected
+// "Ortis unterstützen" — Stripe Checkout via the web backend (POST /api/app-support), same connected
 // account as the DanceCup live support. Opens in the in-app browser and comes back on roebel://unterstuetzen.
 
 import * as WebBrowser from 'expo-web-browser';

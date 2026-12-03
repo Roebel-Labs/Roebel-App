@@ -1,4 +1,4 @@
-// Christmas season: garland deco + the "Röbel App unterstützen" card.
+// Christmas season: garland deco + the "Ortis unterstützen" card.
 //
 // On between 15 Nov and 6 Jan by default, so it switches itself off after Heilige Drei Könige.
 // `app_settings.christmas_season_enabled` overrides the window without an app update:

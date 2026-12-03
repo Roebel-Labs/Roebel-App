@@ -92,7 +92,7 @@ export default function KontoCodeScreen() {
             <PasskeyQrCard
               value={buildGuardianLink(record.safe, displayName)}
               name={displayName}
-              shareMessage={`${displayName} kann deine Vertrauensperson werden. Öffne diesen Link in der Röbel-App:`}
+              shareMessage={`${displayName} kann deine Vertrauensperson werden. Öffne diesen Link in Ortis:`}
             />
           </>
         ) : (
