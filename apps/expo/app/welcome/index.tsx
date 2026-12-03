@@ -1,16 +1,53 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ImageBackground, Image, ScrollView } from 'react-native';
+import { Dimensions, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
 import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import { useUser } from '@/context/UserContext';
-import { LoginBenefits, ThirdwebLoginOptions } from '@/components/login/ThirdwebLoginOptions';
+import { ThirdwebLoginOptions } from '@/components/login/ThirdwebLoginOptions';
 import PasskeyEntryLinks from '@/components/passkey/PasskeyEntryLinks';
 import PasskeySignInOption from '@/components/passkey/PasskeySignInOption';
+import { OrtisMark } from '@/components/brand/OrtisMark';
 import { deferWelcomeWizard } from '@/lib/onboarding-deferral';
 import { isPasskeySurfaceAllowed } from '@/lib/passkey/gate';
+
+const HERO = require('@/assets/images/onboarding/hero.jpg');
+const AGB_URL = 'https://www.roebel.app/agb';
+const DATENSCHUTZ_URL = 'https://www.roebel.app/datenschutz';
+const HEADLINE = ['MENSCHEN', 'LOKAL', 'VERBINDEN'];
+const SCREEN_H = Dimensions.get('window').height;
+const HERO_H = Math.round(SCREEN_H * 0.58);
+const MARK_SIZE = 64;
+
+/** One headline word: rises + sharpens in (opacity/scale stand in for unblur), staggered. */
+function HeadlineWord({ word, index, reduceMotion }: { word: string; index: number; reduceMotion: boolean }) {
+  const p = useSharedValue(0);
+  useEffect(() => {
+    p.value = withDelay(
+      250 + index * 140,
+      withTiming(1, { duration: reduceMotion ? 300 : 620, easing: Easing.out(Easing.cubic) }),
+    );
+  }, [p, index, reduceMotion]);
+  const style = useAnimatedStyle(() => ({
+    opacity: p.value,
+    transform: reduceMotion
+      ? []
+      : [{ translateY: (1 - p.value) * 22 }, { scale: 1.06 - 0.06 * p.value }],
+  }));
+  return <Animated.Text style={[styles.headline, style]}>{word}</Animated.Text>;
+}
 
 /**
  * Welcome screen.
@@ -19,13 +56,16 @@ import { isPasskeySurfaceAllowed } from '@/lib/passkey/gate';
  *    "Unabhängiges Konto" comes FIRST (with the 12-word link under it while the 'words' surface
  *    is open), then the thirdweb login and "Erst mal umsehen". A new
  *    passkey account lands in the app right away; the wizard steps wait on the profile card.
+ * Ortis look (2026-12-03): full-bleed hero photo, condensed headline, mark overlapping the edge.
+ * Auth logic and gates are unchanged.
  */
 export default function WelcomeIntroScreen() {
   const router = useRouter();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { user } = useUser();
   const account = useActiveAccount();
+  const reduceMotion = useReducedMotion();
   // Apple Sign in policy: name/email already provided by Authentication
   // Services framework — don't prompt for it again.
   const skipNameStep = user?.auth_provider === 'apple';
@@ -65,32 +105,54 @@ export default function WelcomeIntroScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loggedOut]);
 
-  const certImage = isDark
-    ? require('../../assets/illustration/onboarding/cert-dark-mode.png')
-    : require('../../assets/illustration/onboarding/cert-light-mode.png');
+  // Hero entry: fade + settle from 1.04 → 1.
+  const hero = useSharedValue(0);
+  useEffect(() => {
+    hero.value = withTiming(1, { duration: reduceMotion ? 300 : 900, easing: Easing.out(Easing.cubic) });
+  }, [hero, reduceMotion]);
+  const heroStyle = useAnimatedStyle(() => ({
+    opacity: hero.value,
+    transform: reduceMotion ? [] : [{ scale: 1.04 - 0.04 * hero.value }],
+  }));
+
+  // "Schon dabei? Anmelden" scrolls to the sign-in block (thirdweb signs in and up in one flow).
+  const scrollRef = useRef<ScrollView>(null);
+  const loginY = useRef(0);
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
       <StatusBar style="light" />
-      <ImageBackground
-        source={require('../../assets/illustration/onboarding/roebel-bg.png')}
-        style={styles.background}
-        resizeMode="cover"
+      <ScrollView
+        ref={scrollRef}
+        bounces={false}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
       >
-        <View style={[styles.headlineWrap, { paddingTop: insets.top + 24 }]}>
-          <Text style={[styles.headline, loggedOut && styles.headlineCompact]}>Willkommen{'\n'}in Röbel</Text>
+        <View style={[styles.hero, { height: HERO_H }]}>
+          <Animated.View style={[StyleSheet.absoluteFill, heroStyle]}>
+            <Image source={HERO} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} />
+          </Animated.View>
+          <LinearGradient
+            colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.15)', 'rgba(0,0,0,0.62)']}
+            locations={[0.35, 0.6, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={styles.headlineWrap}>
+            {HEADLINE.map((w, i) => (
+              <HeadlineWord key={w} word={w} index={i} reduceMotion={reduceMotion} />
+            ))}
+            <Text style={styles.subline}>Sicher & vertrauenswürdig</Text>
+          </View>
+          <View style={[styles.markCircle, { borderColor: colors.background }]}>
+            <OrtisMark size={MARK_SIZE * 0.62} color="#FFFFFF" />
+          </View>
         </View>
 
-        {loggedOut ? (
-          <View style={[styles.card, styles.cardScrollable, { backgroundColor: colors.background }]}>
-            <ScrollView
-              contentContainerStyle={[styles.cardContent, { paddingBottom: insets.bottom + 24 }]}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-            >
-              <Text style={[styles.cardHeadlineSmall, { color: colors.textPrimary }]}>
-                Röbel neu erleben{'\n'}und mitgestalten
-              </Text>
+        <View style={styles.body}>
+          {loggedOut ? (
+            <>
+              <Text style={[styles.title, { color: colors.textPrimary }]}>Registrieren</Text>
 
               {/* Renders nothing unless the passkey gate is open. */}
               <PasskeySignInOption
@@ -106,155 +168,125 @@ export default function WelcomeIntroScreen() {
                   style={[styles.textButton, styles.wordsLink]}
                   accessibilityRole="button"
                 >
-                  <Text style={[styles.wordsLinkLabel, { color: colors.primary }]}>
+                  <Text style={[styles.link, { color: colors.textPrimary }]}>
                     Ohne Apple- oder Google-Schlüsselbund: mit 12 Wörtern
                   </Text>
                 </Pressable>
               ) : null}
 
               {/* The standard sign-in options inline (same block as the login sheet). */}
-              <View style={styles.inlineLogin}>
+              <View
+                style={styles.inlineLogin}
+                onLayout={(e) => {
+                  loginY.current = e.nativeEvent.layout.y;
+                }}
+              >
                 <ThirdwebLoginOptions />
               </View>
 
+              <Pressable
+                onPress={() => scrollRef.current?.scrollTo({ y: HERO_H + loginY.current - 24, animated: true })}
+                style={styles.textButton}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.plain, { color: colors.textSecondary }]}>
+                  Schon dabei? <Text style={[styles.link, { color: colors.textPrimary }]}>Anmelden</Text>
+                </Text>
+              </Pressable>
+
               <Pressable onPress={leave} style={styles.textButton} accessibilityRole="button">
-                <Text style={[styles.textButtonLabel, { color: colors.textSecondary }]}>Erst mal umsehen</Text>
+                <Text style={[styles.link, { color: colors.textSecondary }]}>Erst mal umsehen</Text>
               </Pressable>
 
               <PasskeyEntryLinks />
 
-              <View style={styles.benefits}>
-                <LoginBenefits />
-              </View>
-            </ScrollView>
-          </View>
-        ) : (
-          <View style={[styles.card, { backgroundColor: colors.background, paddingBottom: insets.bottom + 32 }]}>
-            <Image source={certImage} style={styles.cert} resizeMode="contain" accessibilityIgnoresInvertColors />
-
-            <Text style={[styles.cardHeadline, { color: colors.textPrimary }]}>
-              Röbel neu erleben{'\n'}und mitgestalten
-            </Text>
-
-            <Pressable
-              onPress={() => router.push((skipNameStep ? '/welcome/role' : '/welcome/name') as any)}
-              style={[styles.primaryButton, { backgroundColor: colors.primary }]}
-              accessibilityRole="button"
-            >
-              <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>Loslegen</Text>
-            </Pressable>
-            <PasskeyEntryLinks />
-          </View>
-        )}
-      </ImageBackground>
-
+              <Text style={[styles.legal, { color: colors.textSecondary }]}>
+                Mit der Registrierung akzeptierst du die{' '}
+                <Text style={styles.legalLink} onPress={() => Linking.openURL(AGB_URL)} accessibilityRole="link">
+                  Nutzungsbedingungen
+                </Text>{' '}
+                und die{' '}
+                <Text style={styles.legalLink} onPress={() => Linking.openURL(DATENSCHUTZ_URL)} accessibilityRole="link">
+                  Datenschutzerklärung
+                </Text>
+                .
+              </Text>
+            </>
+          ) : (
+            <>
+              <Text style={[styles.title, { color: colors.textPrimary }]}>Willkommen bei Ortis</Text>
+              <Text style={[styles.lead, { color: colors.textSecondary }]}>
+                In ein paar Schritten richten wir Ortis für deinen Ort ein.
+              </Text>
+              <Pressable
+                onPress={() => router.push((skipNameStep ? '/welcome/birthday' : '/welcome/name') as any)}
+                style={[styles.primaryButton, { backgroundColor: colors.primary }]}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.primaryButtonText, { color: colors.primaryForeground }]}>Loslegen</Text>
+              </Pressable>
+              <PasskeyEntryLinks />
+            </>
+          )}
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-  },
-  background: {
-    flex: 1,
-    justifyContent: 'space-between',
-  },
-  headlineWrap: {
-    paddingHorizontal: 24,
-  },
+  root: { flex: 1 },
+  hero: { width: '100%', overflow: 'visible', justifyContent: 'flex-end' },
+  headlineWrap: { alignItems: 'center', paddingHorizontal: 24, paddingBottom: MARK_SIZE / 2 + 28 },
   headline: {
     color: '#FFFFFF',
-    fontFamily: 'MonaSans-SemiBold',
-    fontSize: 60,
-    lineHeight: 64,
-    letterSpacing: -1.2,
-    textAlign: 'center',
-  },
-  headlineCompact: {
+    fontFamily: 'MonaSansSemiCondensed-Bold',
     fontSize: 44,
-    lineHeight: 48,
-    letterSpacing: -0.8,
+    lineHeight: 44,
+    letterSpacing: -0.5,
+    textAlign: 'center',
   },
-  card: {
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    padding: 32,
+  subline: {
+    marginTop: 12,
+    color: '#FFFFFF',
+    fontFamily: 'MonaSans-Medium',
+    fontSize: 15,
+    textDecorationLine: 'underline',
   },
-  cardScrollable: {
-    maxHeight: '78%',
-    padding: 0,
-  },
-  cardContent: {
-    padding: 24,
-    paddingTop: 28,
-  },
-  cert: {
-    height: 56,
-    width: '100%',
+  markCircle: {
+    position: 'absolute',
+    bottom: -MARK_SIZE / 2,
     alignSelf: 'center',
-  },
-  cardHeadline: {
-    marginTop: 8,
-    fontFamily: 'MonaSans-Medium',
-    fontSize: 32,
-    lineHeight: 38,
-    textAlign: 'center',
-  },
-  cardHeadlineSmall: {
-    fontFamily: 'MonaSans-Medium',
-    fontSize: 24,
-    lineHeight: 30,
-    textAlign: 'center',
-    marginBottom: 20,
-  },
-  primaryButton: {
-    marginTop: 32,
-    height: 56,
-    borderRadius: 16,
+    width: MARK_SIZE,
+    height: MARK_SIZE,
+    borderRadius: MARK_SIZE / 2,
+    backgroundColor: '#000000',
+    borderWidth: 3,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  primaryButtonText: {
+  body: { paddingHorizontal: 24, paddingTop: MARK_SIZE / 2 + 20 },
+  title: {
     fontFamily: 'MonaSansSemiCondensed-Bold',
-    fontSize: 16,
+    fontSize: 28,
+    lineHeight: 32,
+    textAlign: 'center',
+    marginBottom: 16,
   },
-  secondaryButton: {
-    minHeight: 56,
-    borderRadius: 16,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-  },
-  secondaryHint: { fontSize: 13, textAlign: 'center', marginTop: -4 },
+  lead: { fontFamily: 'MonaSans-Regular', fontSize: 15, lineHeight: 21, textAlign: 'center' },
   inlineLogin: { marginTop: 4 },
-  benefits: { marginTop: 24 },
-  secondaryButtonText: {
-    fontFamily: 'MonaSansSemiCondensed-Bold',
-    fontSize: 16,
-    textAlign: 'center',
-  },
-  textButton: {
-    minHeight: 48,
+  textButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  wordsLink: { marginTop: 0, marginBottom: 8, paddingHorizontal: 8 },
+  plain: { fontFamily: 'MonaSans-Regular', fontSize: 15, textAlign: 'center' },
+  link: { fontFamily: 'MonaSans-SemiBold', fontSize: 15, textAlign: 'center', textDecorationLine: 'underline' },
+  legal: { marginTop: 20, fontFamily: 'MonaSans-Regular', fontSize: 12, lineHeight: 17, textAlign: 'center' },
+  legalLink: { textDecorationLine: 'underline' },
+  primaryButton: {
+    marginTop: 28,
+    height: 56,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 8,
   },
-  textButtonLabel: {
-    fontFamily: 'MonaSans-Medium',
-    fontSize: 15,
-    textDecorationLine: 'underline',
-  },
-  wordsLink: {
-    marginTop: 0,
-    marginBottom: 12,
-    paddingHorizontal: 8,
-  },
-  wordsLinkLabel: {
-    fontFamily: 'MonaSans-Medium',
-    fontSize: 15,
-    textAlign: 'center',
-    textDecorationLine: 'underline',
-  },
+  primaryButtonText: { fontFamily: 'MonaSansSemiCondensed-Bold', fontSize: 16 },
 });
