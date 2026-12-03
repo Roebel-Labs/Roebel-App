@@ -219,6 +219,8 @@ export default function EventDetails() {
   const eventId = event?.id;
   const eventAccountId = event?.account_id;
   const eventCategory = event?.category;
+  // Ortis: "Weitere Veranstaltungen" stay in the event's own place.
+  const eventPlace = event?.place_ags;
   useEffect(() => {
     if (!eventId) return;
     let cancelled = false;
@@ -256,11 +258,12 @@ export default function EventDetails() {
       let moreEventsQuery = supabase
         .from('events')
         .select('*')
-        .eq('status', 'approved')
+        .in('status', ['approved', 'seeded'])
         .neq('id', eventId)
         .gte('date', todayString)
         .order('date', { ascending: true })
         .limit(5);
+      if (eventPlace) moreEventsQuery = moreEventsQuery.eq('place_ags', eventPlace);
       if (eventCategory) moreEventsQuery = moreEventsQuery.eq('category', eventCategory);
 
       const { data: moreEventsData, error: moreEventsError } = await moreEventsQuery;
@@ -268,14 +271,16 @@ export default function EventDetails() {
       if (!moreEventsError && moreEventsData) {
         setMoreEvents(moreEventsData as EventRecord[]);
       } else {
-        const { data: fallbackData } = await supabase
+        let fallbackQuery = supabase
           .from('events')
           .select('*')
-          .eq('status', 'approved')
+          .in('status', ['approved', 'seeded'])
           .neq('id', eventId)
           .gte('date', todayString)
           .order('date', { ascending: true })
           .limit(5);
+        if (eventPlace) fallbackQuery = fallbackQuery.eq('place_ags', eventPlace);
+        const { data: fallbackData } = await fallbackQuery;
         if (!cancelled && fallbackData) setMoreEvents(fallbackData as EventRecord[]);
       }
     })().catch(() => {});
@@ -283,7 +288,7 @@ export default function EventDetails() {
     return () => {
       cancelled = true;
     };
-  }, [eventId, eventAccountId, eventCategory]);
+  }, [eventId, eventAccountId, eventCategory, eventPlace]);
 
   if (isLoading) {
     return (
@@ -588,6 +593,19 @@ export default function EventDetails() {
               longitude={event.longitude}
             />
           </View>
+
+          {/* Ortis town agents: collected from an official public page, not posted by a person. */}
+          {event.status === 'seeded' && event.source_url ? (
+            <Pressable
+              onPress={() => Linking.openURL(event.source_url!)}
+              style={({ pressed }) => [styles.section, pressed && styles.pressed]}
+              accessibilityRole="link"
+            >
+              <Text style={[styles.listHeaderLabel, { color: colors.textSecondary }]}>
+                Aus öffentlicher Quelle gesammelt · {hostOf(event.source_url)}
+              </Text>
+            </Pressable>
+          ) : null}
 
           <View style={styles.section}>
             <View style={[styles.listHeader, { borderBottomColor: colors.border }]}>
@@ -943,3 +961,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: GUTTER,
   },
 });
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}

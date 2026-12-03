@@ -1,3 +1,4 @@
+import { usePlaceScope, newsStatuses, withPlace } from '@/lib/place-scope';
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -34,16 +35,18 @@ export default function NewsScreen() {
     return filter === 'app' ? isAppUpdate : !isAppUpdate;
   });
 
+  // Ortis: only the selected place / area (lib/place-scope.ts).
+  const scope = usePlaceScope();
   useEffect(() => {
     fetchArticles();
-  }, []);
+  }, [scope.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function fetchArticles() {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await withPlace(supabase
         .from('news_articles')
         .select('*')
-        .eq('status', 'published')
+        .in('status', newsStatuses(scope)), scope)
         .order('published_at', { ascending: false });
 
       if (data) {

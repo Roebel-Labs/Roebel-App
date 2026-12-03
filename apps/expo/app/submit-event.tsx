@@ -1,3 +1,4 @@
+import { contentPlaceAgs } from '@/lib/place-scope';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
@@ -670,6 +671,8 @@ export default function SubmitEventScreen() {
         category: form.category || null,
         image_url: imageUrl,
         website_url: form.website_url.trim() || null,
+        // Ortis: the event belongs to the selected place / Heimatort (column default = Röbel).
+        ...(contentPlaceAgs() ? { place_ags: contentPlaceAgs() } : {}),
         ticket_price: form.ticket_price ? Number(form.ticket_price.replace(',', '.')) : 0,
         max_attendees: form.max_attendees ? Number(form.max_attendees) : null,
         status: 'pending',

@@ -92,6 +92,8 @@ export interface PlacePrefs {
   regions: Ring[][] | null;
   /** Visible Erkunden block ids; null = all. */
   interests: string[] | null;
+  /** Further followed Gemeinden (AGS) outside the area, e.g. where someone works. */
+  extraPlaces: string[] | null;
   /** ISO date (YYYY-MM-DD). */
   birthDate: string | null;
   updatedAt: string | null;
@@ -108,6 +110,7 @@ export const EMPTY_PLACE_PREFS: PlacePrefs = {
   radiusKm: null,
   regions: null,
   interests: null,
+  extraPlaces: null,
   birthDate: null,
   updatedAt: null,
 };
@@ -173,6 +176,7 @@ type RemoteRow = {
   radius_km: number | null;
   regions: Ring[][] | null;
   interests: string[] | null;
+  extra_places: string[] | null;
   birth_date: string | null;
   updated_at: string | null;
 };
@@ -189,6 +193,7 @@ function toRemote(p: Partial<PlacePrefs>): Record<string, unknown> {
     radiusKm: 'radius_km',
     regions: 'regions',
     interests: 'interests',
+    extraPlaces: 'extra_places',
     birthDate: 'birth_date',
   };
   const out: Record<string, unknown> = {};
@@ -210,6 +215,7 @@ function fromRemote(r: RemoteRow): PlacePrefs {
     radiusKm: r.radius_km,
     regions: r.regions,
     interests: r.interests,
+    extraPlaces: r.extra_places ?? null,
     birthDate: r.birth_date,
     updatedAt: r.updated_at,
   };
@@ -304,6 +310,8 @@ function subscribe(listener: () => void): () => void {
   };
 }
 const getSnapshot = () => cache;
+/** Synchronous read for non-React callers (data layer); EMPTY until hydrated. */
+export const getPlacePrefsSnapshot = (): PlacePrefs => cache;
 const getHydrated = () => hydrated;
 
 export function usePlacePrefs() {

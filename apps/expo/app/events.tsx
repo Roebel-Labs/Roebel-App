@@ -1,3 +1,4 @@
+import { usePlaceScope, eventStatuses, withPlace } from '@/lib/place-scope';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
@@ -95,20 +96,22 @@ export default function EventsScreen() {
   const listRef = useRef<FlatList<EventRecord>>(null);
   const stripRef = useRef<FlatList<DayStart>>(null);
 
+  // Ortis: only the selected place / area (lib/place-scope.ts).
+  const scope = usePlaceScope();
   useEffect(() => {
     fetchEvents();
-  }, []);
+  }, [scope.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function fetchEvents() {
     const todayString = format(new Date(), 'yyyy-MM-dd');
 
-    const { data, error } = await supabase
+    const { data, error } = await withPlace(supabase
       .from('events')
       // The account embed feeds resolveEventAuthors, which turns the row into
       // a display identity (org name/avatar, or the owner's user profile) —
       // never a wallet address.
       .select('*, account:accounts(id, name, avatar_url, account_type)')
-      .eq('status', 'approved')
+      .in('status', eventStatuses(scope)), scope)
       .gte('date', todayString)
       .order('date', { ascending: true })
       .order('time', { ascending: true, nullsFirst: true });

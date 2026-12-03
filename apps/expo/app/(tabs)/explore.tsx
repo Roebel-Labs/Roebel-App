@@ -9,6 +9,9 @@ import Animated, { runOnJS, useAnimatedScrollHandler, useSharedValue } from 'rea
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { usePlaceScope, withPlace, eventStatuses, newsStatuses, type PlaceScope } from '@/lib/place-scope';
+import { PlaceSwitcher } from '@/components/place/PlaceSwitcher';
+import { PlacePlaceholder } from '@/components/place/PlacePlaceholder';
 import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
 import { fetchExploreDeals } from '@/lib/supabase-deals';
@@ -75,16 +78,21 @@ const EMPTY_NEWS: NewsArticle[] = [];
 const EMPTY_MOVIES: MovieRecord[] = [];
 const EMPTY_RESTAURANTS: RestaurantRecord[] = [];
 
+/** Erkunden blocks backed by tables without place_ags — Röbel content only. */
+const ROEBEL_ONLY_BLOCKS = new Set(['movies', 'audio', 'marketplace', 'special_menu', 'vacation_rentals', 'businesses']);
+
 const todayISO = () => new Date().toISOString().split('T')[0];
 
 // Hero + the first four rails, matching the old fixed first paint.
 const ABOVE_FOLD_BLOCKS = 5;
 
-async function fetchExploreEvents() {
-  const { data } = await supabase
+type Scope = Pick<PlaceScope, 'enabled' | 'ags'>;
+
+async function fetchExploreEvents(scope: Scope) {
+  const { data } = await withPlace(supabase
     .from('events')
     .select(EVENT_CARD_COLUMNS)
-    .eq('status', 'approved')
+    .in('status', eventStatuses(scope)), scope)
     .gte('date', todayISO()) // LIMIT: only today+future
     .order('date', { ascending: true })
     .order('time', { ascending: true, nullsFirst: true })
@@ -92,11 +100,11 @@ async function fetchExploreEvents() {
   return (data ?? []) as EventRecord[];
 }
 
-async function fetchExplorePopularEvents() {
-  const { data } = await supabase
+async function fetchExplorePopularEvents(scope: Scope) {
+  const { data } = await withPlace(supabase
     .from('events')
     .select(EVENT_CARD_COLUMNS)
-    .eq('status', 'approved')
+    .in('status', eventStatuses(scope)), scope)
     .eq('is_popular', true)
     // Filter server-side: without this the limit could be spent entirely on
     // past popular events and the hero would come back empty.
@@ -107,11 +115,11 @@ async function fetchExplorePopularEvents() {
   return (data ?? []) as EventRecord[];
 }
 
-async function fetchExploreNews() {
-  const { data } = await supabase
+async function fetchExploreNews(scope: Scope) {
+  const { data } = await withPlace(supabase
     .from('news_articles')
     .select('id, slug, title, cover_image_url, author_name, published_at, created_at, excerpt, status')
-    .eq('status', 'published')
+    .in('status', newsStatuses(scope)), scope)
     .order('published_at', { ascending: false })
     .limit(20); // LIMIT
   return (data ?? []) as NewsArticle[];
@@ -128,8 +136,8 @@ async function fetchExploreMovies() {
   return (data ?? []) as MovieRecord[];
 }
 
-async function fetchExploreRestaurants() {
-  const { data } = await supabase
+async function fetchExploreRestaurants(scope: Scope) {
+  const { data } = await withPlace(supabase
     .from('restaurants')
     // NOTE: no opening_hours/address here — restaurants has no opening_hours
     // column, and a nonexistent column 42703-fails the whole select and hides
@@ -139,7 +147,7 @@ async function fetchExploreRestaurants() {
       'id, slug, name, cover_image_url, logo_url, background_color, account_id, ' +
         'account:accounts!restaurants_account_id_fkey(cover_url, avatar_url, address, opening_hours)'
     )
-    .eq('status', 'published')
+    .eq('status', 'published'), scope)
     .order('sort_order', { ascending: true })
     .order('name', { ascending: true })
     .limit(50); // LIMIT
@@ -192,39 +200,48 @@ export default function ExploreScreen() {
     }, [])
   );
 
+  // Ortis multi-tenancy: which Gemeinden' content to show (lib/place-scope.ts).
+  const scope = usePlaceScope();
+  const scopeArgs = useMemo(() => ({ enabled: scope.enabled, ags: scope.ags }), [scope.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Tables without place_ags (Kino, Hören, Angebote, Orgs, Mittagstisch …) are Röbel content.
+  const roebelBlocks = !scope.enabled || scope.includesRoebel;
+
   const eventsQuery = useQuery({
-    queryKey: ['explore', 'events'],
-    queryFn: fetchExploreEvents,
+    queryKey: ['explore', 'events', scope.key],
+    queryFn: () => fetchExploreEvents(scopeArgs),
     meta: { persist: true },
   });
   const popularQuery = useQuery({
-    queryKey: ['explore', 'popular-events'],
-    queryFn: fetchExplorePopularEvents,
+    queryKey: ['explore', 'popular-events', scope.key],
+    queryFn: () => fetchExplorePopularEvents(scopeArgs),
     meta: { persist: true },
   });
   const newsQuery = useQuery({
-    queryKey: ['explore', 'news'],
-    queryFn: fetchExploreNews,
+    queryKey: ['explore', 'news', scope.key],
+    queryFn: () => fetchExploreNews(scopeArgs),
     meta: { persist: true },
   });
   const moviesQuery = useQuery({
     queryKey: ['explore', 'movies'],
     queryFn: fetchExploreMovies,
+    enabled: roebelBlocks,
     meta: { persist: true },
   });
   const restaurantsQuery = useQuery({
-    queryKey: ['explore', 'restaurants'],
-    queryFn: fetchExploreRestaurants,
+    queryKey: ['explore', 'restaurants', scope.key],
+    queryFn: () => fetchExploreRestaurants(scopeArgs),
     meta: { persist: true },
   });
   const dealsQuery = useQuery({
     queryKey: ['explore', 'deals'],
     queryFn: () => fetchExploreDeals(12), // pool; the rail shows a random 4
+    enabled: roebelBlocks,
     meta: { persist: true },
   });
   const listingsQuery = useQuery({
     queryKey: ['explore', 'listings'],
     queryFn: () => fetchExploreListings(24), // pool; the rail shows a random 6
+    enabled: roebelBlocks,
     meta: { persist: true },
   });
   // The org-accounts and mini-apps rails own their queries, but they mount
@@ -336,9 +353,21 @@ export default function ExploreScreen() {
   const aboveFold = visible.slice(0, ABOVE_FOLD_BLOCKS);
   const belowFold = visible.slice(ABOVE_FOLD_BLOCKS);
 
+  // A place outside Röbel: Röbel-only rails disappear; empty rails collapse into one
+  // placeholder card where the hero would be.
+  const placeEmpty =
+    !roebelBlocks && !eventsQuery.isPending && !newsQuery.isPending && events.length === 0 && newsArticles.length === 0;
+
   const renderBlock = (id: string) => {
     const pinnedSlug = miniAppSlugOf(id);
     if (pinnedSlug) return <PinnedMiniAppBlock key={id} slug={pinnedSlug} />;
+    if (!roebelBlocks) {
+      if (ROEBEL_ONLY_BLOCKS.has(id)) return null;
+      if (id === 'hero' && placeEmpty) return <PlacePlaceholder key={id} placeName={scope.label} status={scope.status} />;
+      if (id === 'hero' && !popularQuery.isPending && heroEvents.length === 0) return null;
+      if (id === 'news' && !newsQuery.isPending && newsArticles.length === 0) return null;
+      if (id === 'restaurants' && !restaurantsQuery.isPending && restaurants.length === 0) return null;
+    }
     switch (id as ExploreBlockId) {
       case 'hero':
         // Popular events, neighbours teased at both edges
@@ -433,6 +462,8 @@ export default function ExploreScreen() {
         }
       >
         <ChristmasGarland />
+        {/* Ort wählen (Ortis): Heimatort, Gebiet, gefolgte Orte */}
+        <PlaceSwitcher style={styles.placeSwitcher} />
         {/* Search bar */}
         <ExploreSearchBar onPress={() => setShowSearchModal(true)} />
 
@@ -530,6 +561,11 @@ const styles = StyleSheet.create({
   },
   glassBody: {
     flex: 1,
+  },
+  placeSwitcher: {
+    marginHorizontal: 16,
+    marginTop: 4,
+    marginBottom: 8,
   },
   hero: {
     paddingTop: 4,

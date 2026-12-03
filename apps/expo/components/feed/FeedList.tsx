@@ -1,3 +1,5 @@
+import { usePlaceScope } from '@/lib/place-scope';
+import { PlacePlaceholder } from '@/components/place/PlacePlaceholder';
 import React, { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react';
 import { hasPostVideo } from '@/lib/utils/post-media';
 import {
@@ -174,6 +176,11 @@ const FeedListEmpty = React.memo(function FeedListEmpty({
   isCitizen,
   onCompose,
 }: FeedListEmptyProps) {
+  // Ortis: a place outside Röbel without posts gets the place card instead of the Röbel copy.
+  const scope = usePlaceScope();
+  if (!isLoading && scope.enabled && !scope.includesRoebel) {
+    return <PlacePlaceholder placeName={scope.label} status={scope.status} />;
+  }
   return isLoading ? (
     <View style={styles.skeletonList}>
       {[1, 2, 3, 4].map((i) => (

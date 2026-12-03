@@ -1,3 +1,4 @@
+import { usePlaceScope } from '@/lib/place-scope';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
@@ -67,7 +68,11 @@ export function useFeed(feedType: FeedType, enabled: boolean = true) {
   // the client-side filter below applies the change instantly.
   const hiddenIdsRef = useRef<string[]>(hiddenIds);
   hiddenIdsRef.current = hiddenIds;
-  const postsKey = ['feed', 'posts', feedType] as const;
+  // Ortis place scope: part of both query keys so switching a place refetches.
+  const scope = usePlaceScope();
+  const placeRef = useRef({ enabled: scope.enabled, ags: scope.ags });
+  placeRef.current = { enabled: scope.enabled, ags: scope.ags };
+  const postsKey = ['feed', 'posts', feedType, scope.key] as const;
 
   const postsQuery = useInfiniteQuery({
     queryKey: postsKey,
@@ -79,6 +84,7 @@ export function useFeed(feedType: FeedType, enabled: boolean = true) {
         page: pageParam as number,
         walletAddress: walletRef.current ?? undefined,
         excludeAccountIds: hiddenIdsRef.current,
+        place: placeRef.current,
       }),
     getNextPageParam: (last, _pages, lastPageParam) =>
       last.hasMore ? (lastPageParam as number) + 1 : undefined,
@@ -87,9 +93,9 @@ export function useFeed(feedType: FeedType, enabled: boolean = true) {
   });
 
   const sectionsQuery = useQuery({
-    queryKey: ['feed', 'sections', feedType],
+    queryKey: ['feed', 'sections', feedType, scope.key],
     enabled,
-    queryFn: () => fetchFeedSections(feedType),
+    queryFn: () => fetchFeedSections(feedType, placeRef.current),
     meta: { persist: true },
   });
 
@@ -161,6 +167,7 @@ export function useFeed(feedType: FeedType, enabled: boolean = true) {
           page: 0,
           walletAddress: walletRef.current ?? undefined,
           excludeAccountIds: hiddenIdsRef.current,
+          place: placeRef.current,
         }),
         sectionsQuery.refetch(),
       ]);

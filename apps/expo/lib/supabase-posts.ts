@@ -1,3 +1,8 @@
+import { withPlace, eventStatuses, contentPlaceAgs } from '@/lib/place-scope';
+import { ROEBEL_AGS } from '@/lib/place-prefs';
+
+/** Place filter as passed around by the data layer (subset of PlaceScope). */
+export type PlaceFilter = { enabled: boolean; ags: string[] };
 import { supabase } from './supabase';
 import type {
   FeedType,
@@ -114,10 +119,17 @@ export async function fetchFeedPosts(options: {
   walletAddress?: string;
   /** accounts.id values to hide (muted + unfollowed). Server-side filter plus legacy-path filter. */
   excludeAccountIds?: string[];
+  /**
+   * Ortis place scope. Anything other than plain Röbel skips the get_feed_page RPC (which has
+   * no place parameter) and filters the direct query on posts.place_ags.
+   */
+  place?: PlaceFilter;
 }): Promise<{ data: PostRecord[]; hasMore: boolean; likedPostIds?: string[] | null; repostedPostIds?: string[] | null }> {
   const size = options.pageSize || PAGE_SIZE;
 
-  if (feedRpcAvailable !== false) {
+  const placeScoped = !!options.place?.enabled && !(options.place.ags.length === 1 && options.place.ags[0] === ROEBEL_AGS);
+
+  if (feedRpcAvailable !== false && !placeScoped) {
     const baseArgs = {
       p_feed_type: options.feedType,
       p_page: options.page,
@@ -160,11 +172,13 @@ export async function fetchFeedPosts(options: {
   const from = options.page * size;
   const to = from + size - 1;
 
-  const { data, error } = await supabase
+  let mainQ = supabase
     .from('posts')
     .select(FEED_POST_SELECT)
     .eq('feed_type', options.feedType)
-    .eq('status', 'published')
+    .eq('status', 'published');
+  if (placeScoped) mainQ = withPlace(mainQ, options.place!);
+  const { data, error } = await mainQ
     .order('created_at', { ascending: false })
     .range(from, to);
 
@@ -187,11 +201,13 @@ export async function fetchFeedPosts(options: {
   // pinning migration is applied (missing column → error → skip silently).
   if (options.page === 0) {
     try {
-      const { data: pinnedData, error: pinnedErr } = await supabase
+      let pinnedQ = supabase
         .from('posts')
         .select(FEED_POST_SELECT)
         .eq('feed_type', options.feedType)
-        .eq('status', 'published')
+        .eq('status', 'published');
+      if (placeScoped) pinnedQ = withPlace(pinnedQ, options.place!);
+      const { data: pinnedData, error: pinnedErr } = await pinnedQ
         .gt('pinned_until', new Date().toISOString())
         .order('pinned_until', { ascending: false });
 
@@ -419,6 +435,8 @@ export async function createPost(input: CreatePostInput): Promise<PostRecord | n
       linked_marketplace_id: input.linked_marketplace_id || null,
       linked_mecky_draft_id: input.linked_mecky_draft_id || null,
       sticker_reward_id: input.sticker_reward_id || null,
+      // Ortis: the post belongs to the selected place / Heimatort (column default = Röbel).
+      ...(contentPlaceAgs() ? { place_ags: contentPlaceAgs() } : {}),
       // Only reference the column when a snapshot is attached, so normal posting
       // keeps working even before the stadtkasse_snapshot migration is applied.
       ...(input.stadtkasse_snapshot ? { stadtkasse_snapshot: input.stadtkasse_snapshot } : {}),
@@ -1194,14 +1212,16 @@ export async function reportPost(
 /**
  * Fetch upcoming approved events for feed injection (next 7 days)
  */
-export async function fetchUpcomingEventsForFeed(limit: number = 5): Promise<any[]> {
+export async function fetchUpcomingEventsForFeed(limit: number = 5, scope?: PlaceFilter): Promise<any[]> {
   const today = new Date().toISOString().split('T')[0];
   const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
-  const { data, error } = await supabase
+  let q = supabase
     .from('events')
     .select('*')
-    .eq('status', 'approved')
+    .in('status', scope ? eventStatuses(scope) : ['approved']);
+  if (scope) q = withPlace(q, scope);
+  const { data, error } = await q
     .gte('date', today)
     .lte('date', nextWeek)
     .order('date', { ascending: true })

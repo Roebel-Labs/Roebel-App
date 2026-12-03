@@ -16,7 +16,8 @@ import type {
   RestaurantRecord,
   SpecialMenuWithItems,
 } from '@/lib/types';
-import { fetchActiveServiceAlerts, fetchUpcomingEventsForFeed } from '@/lib/supabase-posts';
+import { fetchActiveServiceAlerts, fetchUpcomingEventsForFeed, type PlaceFilter } from '@/lib/supabase-posts';
+import { ROEBEL_AGS } from '@/lib/place-prefs';
 import { fetchActiveDeals } from '@/lib/supabase-deals';
 import { fetchMarketplaceListings } from '@/lib/supabase-marketplace';
 import { fetchRecentNews } from '@/lib/supabase-news';
@@ -48,9 +49,11 @@ export type FeedSections = {
  * section can never block or break the others — and, unlike before, none of
  * them block the posts from rendering.
  */
-export async function fetchFeedSections(feedType: FeedType): Promise<FeedSections> {
+export async function fetchFeedSections(feedType: FeedType, scope?: PlaceFilter): Promise<FeedSections> {
+  // Röbel-only rails (no place_ags on their tables) disappear for places outside Röbel.
+  const roebel = !scope?.enabled || scope.ags.includes(ROEBEL_AGS);
   const isMain = feedType === 'main';
-  const isRathaus = feedType === 'rathaus';
+  const isRathaus = feedType === 'rathaus' && roebel;
   const emptyArr = Promise.resolve([] as any[]);
 
   const [
@@ -67,18 +70,18 @@ export async function fetchFeedSections(feedType: FeedType): Promise<FeedSection
     forumThreads,
     buergerrat,
   ] = await Promise.all([
-    fetchActiveServiceAlerts(),
-    isMain ? fetchActiveDeals() : emptyArr,
-    isMain ? fetchMarketplaceListings({ limit: 5 }) : emptyArr,
-    isMain ? fetchUpcomingEventsForFeed(5) : emptyArr,
-    isMain ? fetchRecentNews(5) : emptyArr,
-    isMain ? fetchUpcomingMovies(6) : emptyArr,
-    isMain ? fetchFeaturedRestaurants() : emptyArr,
-    isMain ? fetchActiveSpecialMenus(3) : emptyArr,
-    isMain || isRathaus ? fetchProposals().catch(() => []) : emptyArr,
+    roebel ? fetchActiveServiceAlerts() : emptyArr,
+    isMain && roebel ? fetchActiveDeals() : emptyArr,
+    isMain && roebel ? fetchMarketplaceListings({ limit: 5 }) : emptyArr,
+    isMain ? fetchUpcomingEventsForFeed(5, scope) : emptyArr,
+    isMain ? fetchRecentNews(5, scope) : emptyArr,
+    isMain && roebel ? fetchUpcomingMovies(6) : emptyArr,
+    isMain && roebel ? fetchFeaturedRestaurants() : emptyArr,
+    isMain && roebel ? fetchActiveSpecialMenus(3) : emptyArr,
+    (isMain && roebel) || isRathaus ? fetchProposals().catch(() => []) : emptyArr,
     isRathaus ? fetchRecentProposalComments(50).catch(() => []) : emptyArr,
     isRathaus ? fetchRecentForumThreads(30).catch(() => []) : emptyArr,
-    isMain || isRathaus ? fetchBuergerratSummary().catch(() => null) : Promise.resolve(null),
+    (isMain && roebel) || isRathaus ? fetchBuergerratSummary().catch(() => null) : Promise.resolve(null),
   ]);
 
   return {

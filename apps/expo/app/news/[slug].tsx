@@ -59,7 +59,8 @@ export default function NewsDetailScreen() {
         .from('news_articles')
         .select('*')
         .eq('slug', slug)
-        .eq('status', 'published')
+        // 'seeded' = Ortis town-agent article from an official page
+        .in('status', ['published', 'seeded'])
         .single();
 
       if (articleError) throw articleError;
@@ -79,10 +80,13 @@ export default function NewsDetailScreen() {
 
         // Fetch related articles (same category, exclude current article)
         if (typedArticleData.category) {
-          const { data: relatedData } = await supabase
+          let relatedQuery = supabase
             .from('news_articles')
             .select('*')
-            .eq('status', 'published')
+            .in('status', ['published', 'seeded']);
+          // Ortis: related articles from the same place (column exists once tenancy is live).
+          if (typedArticleData.place_ags) relatedQuery = relatedQuery.eq('place_ags', typedArticleData.place_ags);
+          const { data: relatedData } = await relatedQuery
             .eq('category', typedArticleData.category)
             .neq('id', typedArticleData.id)
             .order('published_at', { ascending: false })

@@ -23,6 +23,7 @@ create table if not exists public.user_place_prefs (
   -- Array of GeoJSON Polygon coordinate rings ([[[lng,lat],…]], …) when region_mode = 'drawn'.
   regions     jsonb check (regions is null or jsonb_typeof(regions) = 'array'),
   interests   text[],
+  extra_places text[],  -- further followed Gemeinden (AGS); not yet handled by the RPC draft below
   birth_date  date check (birth_date is null or birth_date between date '1900-01-01' and current_date),
   updated_at  timestamptz not null default now(),
   check (wallet_address = lower(wallet_address))
