@@ -28,9 +28,12 @@ import { providerErrorMessage } from "@/lib/miniapp/ai/caller";
 import { tracked } from "@/lib/ai-usage/tracked";
 import { analyzeImagesForBrief } from "@/lib/miniapp/ai/vision";
 
-// 800s needs Fluid compute (Pro). Budget: vision ≤75s + GLM thinking (can be
-// minutes on "Stark") + the stream itself. Vercel clamps to the plan max.
-export const maxDuration = 800;
+// Hobby caps a function at 300s (this was 800, which only Pro allows).
+// Vision may use 75s of that. A short default generation (GLM thinking off,
+// no images) can finish in the rest. Stark/hard thinking, Claude's adaptive
+// thinking, or a long document (maxOutputTokens 64000) often cannot: at 300s
+// Vercel ends the invocation, including waitUntil.
+export const maxDuration = 300;
 export const runtime = "nodejs";
 
 const imageDataUrl = z

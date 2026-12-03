@@ -280,8 +280,9 @@ The rotation goes through the standard OZ Governor lifecycle:
    which atomically replaces `coordinatorPubKey()` with the new
    `(x, y)`.
 
-The Vercel `/api/coordinator/chain-listener` cron polls every 5
-minutes for executed-but-not-yet-activated generations and PATCHes
+The Hetzner timer (`scripts/hetzner/web-cron/`) calls
+`/api/coordinator/chain-listener` every 5 minutes for
+executed-but-not-yet-activated generations and the route PATCHes
 `activated_at = now()` on the row. From that timestamp onward, every
 new MACI poll the Governor deploys is encrypted to the new pubkey.
 

@@ -1,0 +1,13 @@
+[Unit]
+Description=Roebel web cron chat-persona (every minute)
+
+[Timer]
+Unit=roebel-web-cron@chat-persona.service
+OnCalendar=*-*-* *:*:00
+Timezone=UTC
+AccuracySec=1s
+Persistent=true
+RandomizedDelaySec=0
+
+[Install]
+WantedBy=timers.target
