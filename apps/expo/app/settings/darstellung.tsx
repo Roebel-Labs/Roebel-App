@@ -22,6 +22,7 @@ import ArrowDownIcon from '@/assets/icons/circle-arrow-down-02.svg';
 import LockIcon from '@/assets/icons/square-lock-02.svg';
 import SparklesIcon from '@/assets/icons/sparkles.svg';
 import { fetchLiveMiniApps } from '@/lib/miniapps';
+import { AppIconPicker } from '@/components/settings/AppIconPicker';
 import { NAV_BAR_STYLE_OPTIONS, setNavBarStyle, useNavBarStyle } from '@/lib/nav-bar-style';
 import {
   getExploreBlock,
@@ -127,6 +128,11 @@ export default function DarstellungScreen() {
             />
           ))}
         </Section>
+
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>App-Symbol</Text>
+          <AppIconPicker />
+        </View>
 
         <Section title="Navigationsleiste" colors={colors}>
           {NAV_BAR_STYLE_OPTIONS.map((o, i) => (

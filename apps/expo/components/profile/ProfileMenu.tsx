@@ -16,6 +16,7 @@ import CalendarIcon from '@/assets/icons/calendar-02.svg';
 import TrashIcon from '@/assets/icons/profile/trash.svg';
 import GridViewIcon from '@/assets/icons/grid-view.svg';
 import Grid2x2PlusIcon from '@/assets/icons/grid2x2-plus.svg';
+import LocationIcon from '@/assets/icons/location.svg';
 
 type Props = {
   variant: 'guest' | 'personal' | 'org';
@@ -76,6 +77,9 @@ export default function ProfileMenu({ variant, gridless = false }: Props) {
         {!isGuest && hasAttesterNFT && (
           // Attester inbox: org registrations (NSP-14) waiting for a vote.
           <ProfileMenuItem icon={<ShieldUserIcon width={ICON} height={ICON} color={c} />} label="Organisationen bestätigen" onPress={push('/verification/orgs' as Href)} />
+        )}
+        {!isGuest && (
+          <ProfileMenuItem icon={<LocationIcon width={ICON} height={ICON} color={c} />} label="Mein Ort & Interessen" onPress={push('/settings/place' as Href)} />
         )}
         <ProfileMenuItem icon={<GridViewIcon width={ICON} height={ICON} color={c} />} label="Darstellung" onPress={push('/settings/darstellung' as Href)} />
         {!isGuest && (
