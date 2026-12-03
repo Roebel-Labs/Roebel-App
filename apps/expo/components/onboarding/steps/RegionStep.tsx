@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -57,12 +57,12 @@ export function RegionStep({
 
   const circle = useMemo(() => circleRing(center, radiusKm), [center[0], center[1], radiusKm]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Camera: fit the circle (Umkreis) or all drawn areas (Zeichnen).
-  useEffect(() => {
+  // Camera: fit the circle (Umkreis) or all drawn areas (Zeichnen). Declarative `bounds` on the
+  // Camera, not an imperative fitBounds in an effect: that ran before the map had a viewport and
+  // sent the camera to ~0°/0° (central Africa).
+  const fit = useMemo(() => {
     const rings = regionMode === 'radius' ? [circle] : areas.length ? areas : [circleRing(center, 20)];
-    const b = ringBounds(rings);
-    if (!b) return;
-    cameraRef.current?.fitBounds?.(b.ne, b.sw, FIT_PADDING, 500);
+    return ringBounds(rings);
   }, [regionMode, circle, areas]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const stepRadius = (dir: 1 | -1) => {
@@ -196,7 +196,24 @@ export function RegionStep({
             scrollEnabled={!drawing}
             zoomEnabled={!drawing}
           >
-            <Mapbox.Camera ref={cameraRef} defaultSettings={{ centerCoordinate: center, zoomLevel: 9 }} />
+            <Mapbox.Camera
+              ref={cameraRef}
+              defaultSettings={{ centerCoordinate: center, zoomLevel: 9 }}
+              bounds={
+                fit
+                  ? {
+                      ne: fit.ne,
+                      sw: fit.sw,
+                      paddingTop: FIT_PADDING,
+                      paddingBottom: FIT_PADDING,
+                      paddingLeft: FIT_PADDING,
+                      paddingRight: FIT_PADDING,
+                    }
+                  : undefined
+              }
+              animationDuration={500}
+              animationMode="easeTo"
+            />
             {regionMode === 'radius' ? (
               <Mapbox.ShapeSource id="region-circle" shape={circleShape}>
                 <Mapbox.FillLayer id="region-circle-fill" style={{ fillColor: fill }} />
