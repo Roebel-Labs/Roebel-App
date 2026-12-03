@@ -18,7 +18,14 @@ const nextConfig = {
   // (commit ac1c425, right at the webpack compile). This trades a bit of build
   // time for materially lower webpack memory — the documented next step after
   // the 4096MB heap cap (see package.json build script).
-  experimental: { webpackMemoryOptimizations: true },
+  //
+  // webpackBuildWorker: run each webpack compiler (server, edge, client) in its
+  // own worker, one after the other, so the memory of one compile is released
+  // before the next starts. Next turns this on by default only when there is no
+  // custom `webpack` config; ours has one, so it was off. The first production
+  // build on the Hobby build machine (2 cores / 8 GB, 2026-12-03, PR #21)
+  // OOM-killed at "Creating an optimized production build" without it.
+  experimental: { webpackMemoryOptimizations: true, webpackBuildWorker: true },
   // The Netizen packages ship untranspiled TS source (main: src/index.ts), so
   // they must be transpiled by the app that consumes them.
   // @netizen-labs/workspace happens to be transpiled today even without being
