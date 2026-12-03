@@ -241,7 +241,7 @@ export default function WelcomeConsentScreen() {
 
         <Text style={[styles.eyebrow, { color: colors.textSecondary }]}>Unsere Gemeinschaft</Text>
         <Text style={[styles.heading, { color: colors.textPrimary }]}>
-          Röbel ist eine Gemeinschaft, in der alle willkommen sind.
+          Ortis ist eine Gemeinschaft, in der alle willkommen sind.
         </Text>
 
         <Text style={[styles.body, { color: colors.textSecondary }]}>
@@ -249,7 +249,7 @@ export default function WelcomeConsentScreen() {
         </Text>
 
         <Text style={[styles.body, { color: colors.textSecondary }]}>
-          Ich trage zu Röbel als Gemeinschaft bei — durch den Schutz der Privatsphäre, demokratische
+          Ich trage zu meinem Ort als Gemeinschaft bei — durch den Schutz der Privatsphäre, demokratische
           Mitwirkung, Anerkennung von Leistung, kommunale Souveränität und nachhaltiges Handeln.
         </Text>
 

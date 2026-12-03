@@ -21,7 +21,7 @@ export type CompletionStep = {
 type UserLike = Pick<UserRecord, 'display_name' | 'profile_picture_url' | 'preferred_role' | 'terms_accepted_at' | 'auth_provider'>;
 
 const STEPS: Record<CompletionStepId, Omit<CompletionStep, 'id'>> = {
-  name: { title: 'Namen eintragen', subtitle: 'So erkennen dich andere in Röbel.', route: '/welcome/name?single=1' },
+  name: { title: 'Namen eintragen', subtitle: 'So erkennen dich andere.', route: '/welcome/name?single=1' },
   photo: { title: 'Profilbild hinzufügen', subtitle: 'Ein Foto macht dein Profil persönlich.', route: '/edit-profile' },
   role: { title: 'Was trifft auf dich zu?', subtitle: 'Wir zeigen dir passende Funktionen.', route: '/welcome/role?single=1' },
   terms: {

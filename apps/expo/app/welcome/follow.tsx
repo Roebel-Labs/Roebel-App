@@ -77,7 +77,7 @@ export default function WelcomeFollowScreen() {
         ) : suggestions.length === 0 ? (
           <View>
             {header}
-            <Text style={[styles.empty, { color: colors.textSecondary }]}>Noch keine Konten in Röbel.</Text>
+            <Text style={[styles.empty, { color: colors.textSecondary }]}>Noch keine Konten in deiner Nähe.</Text>
           </View>
         ) : (
           <FollowList
