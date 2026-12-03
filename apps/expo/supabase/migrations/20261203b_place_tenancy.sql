@@ -77,11 +77,14 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 create unique index if not exists event_sources_url_kind_uidx on public.event_sources (url, kind);
 
-insert into public.event_sources (name, url, place_ags, kind) values
-  ('Neubrandenburg · Veranstaltungen (mvp.de)', 'https://www.mvp.de/neubrandenburg/veranstaltungen/',                 '13071107', 'events'),
-  ('Stadt Neubrandenburg · Pressemeldungen',    'https://www.neubrandenburg.de/media/rss/Pressemeldungen.xml',        '13071107', 'news'),
-  ('Gemeinde Büchen · Veranstaltungskalender',  'https://www.buechen.de/buechen-aktuell/veranstaltungskalender',      '01053020', 'events'),
-  ('Gemeinde Büchen · Büchen informiert',       'https://www.buechen.de/buechen-aktuell/buechen-informiert',          '01053020', 'news'),
-  ('Stadt Strausberg · Veranstaltungen',        'https://www.stadt-strausberg.de/veranstaltungen/',                   '12064472', 'events'),
-  ('Stadt Strausberg · Aktuelles',              'https://www.stadt-strausberg.de/aktuelles/',                         '12064472', 'news')
+-- Inserted DISABLED: main's event-sources cron (crawl.ts) still files every enabled source as
+-- a Röbel event request. Enable them once feat/place-seed-agents (place-aware seeding) is on
+-- main:  update public.event_sources set enabled = true where place_ags <> '13071124';
+insert into public.event_sources (name, url, place_ags, kind, enabled) values
+  ('Neubrandenburg · Veranstaltungen (mvp.de)', 'https://www.mvp.de/neubrandenburg/veranstaltungen/',                 '13071107', 'events', false),
+  ('Stadt Neubrandenburg · Pressemeldungen',    'https://www.neubrandenburg.de/media/rss/Pressemeldungen.xml',        '13071107', 'news', false),
+  ('Gemeinde Büchen · Veranstaltungskalender',  'https://www.buechen.de/buechen-aktuell/veranstaltungskalender',      '01053020', 'events', false),
+  ('Gemeinde Büchen · Büchen informiert',       'https://www.buechen.de/buechen-aktuell/buechen-informiert',          '01053020', 'news', false),
+  ('Stadt Strausberg · Veranstaltungen',        'https://www.stadt-strausberg.de/veranstaltungen/',                   '12064472', 'events', false),
+  ('Stadt Strausberg · Aktuelles',              'https://www.stadt-strausberg.de/aktuelles/',                         '12064472', 'news', false)
 on conflict (url, kind) do nothing;
