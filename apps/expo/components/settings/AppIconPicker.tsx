@@ -5,7 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/context/ThemeContext';
 import { useSnackbar } from '@/context/SnackbarContext';
 import { APP_ICONS } from '@/lib/chat-plus/catalog';
-import { appIconsSupported, currentAppIcon, setAppIcon } from '@/lib/chat-plus/app-icon';
+import { appIconAppliesOnLeave, appIconsSupported, currentAppIcon, setAppIcon } from '@/lib/chat-plus/app-icon';
 import { updateChatPrefs } from '@/lib/chat-plus/prefs';
 
 /**
@@ -28,6 +28,7 @@ export function AppIconPicker() {
     if (ok) {
       setSelected(id);
       updateChatPrefs({ appIcon: id });
+      if (appIconAppliesOnLeave) showSnackbar({ message: 'Das neue App-Symbol erscheint, sobald du die App verlässt.' });
     } else {
       showSnackbar({ message: 'Das App-Symbol konnte nicht geändert werden.' });
     }
@@ -57,7 +58,9 @@ export function AppIconPicker() {
       </View>
       <Text style={[styles.hint, { color: colors.textSecondary }]}>
         {appIconsSupported
-          ? 'Dein Telefon zeigt nach dem Wechsel kurz einen Hinweis an – das ist normal.'
+          ? appIconAppliesOnLeave
+            ? 'Das neue Symbol erscheint auf dem Startbildschirm, sobald du die App verlässt.'
+            : 'Dein Telefon zeigt nach dem Wechsel kurz einen Hinweis an – das ist normal.'
           : 'Nur in neueren App-Versionen. Mit dem nächsten Update aus dem Store geht es los.'}
       </Text>
     </View>
