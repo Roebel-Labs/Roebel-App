@@ -6,7 +6,7 @@ After=network-online.target
 [Service]
 Type=oneshot
 EnvironmentFile=/etc/roebel/web-cron.env
-ExecStart=/opt/netizen/roebel/cron/roebel-web-cron.sh %i
+ExecStart=/usr/local/lib/roebel-web-cron/roebel-web-cron.sh %i
 # Longest route maxDuration is 300s; the script's curl --max-time is 315s.
 TimeoutStartSec=330
 Nice=10

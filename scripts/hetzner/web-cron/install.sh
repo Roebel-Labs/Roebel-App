@@ -3,7 +3,9 @@
 # Run as root, from this directory or via an absolute path:
 #   sudo bash scripts/hetzner/web-cron/install.sh
 #
-# Copies the runner to /opt/netizen/roebel/cron/, the units to
+# Copies the runner to /usr/local/lib/roebel-web-cron/ (outside the netizen
+# bundle dir: `netizen up` rsyncs /opt/netizen/roebel/ with --delete and would
+# erase it), the units to
 # /etc/systemd/system/, and creates /etc/roebel/web-cron.env (mode 600)
 # from the example only when that file does not exist yet.
 # Timers are enabled only after CRON_SECRET is not the placeholder.
@@ -16,8 +18,8 @@ if [[ "${EUID}" -ne 0 ]]; then
 fi
 
 here=$(cd "$(dirname "$0")" && pwd)
-install -d -m 755 /opt/netizen/roebel/cron
-install -m 755 "$here/roebel-web-cron.sh" /opt/netizen/roebel/cron/roebel-web-cron.sh
+install -d -m 755 /usr/local/lib/roebel-web-cron
+install -m 755 "$here/roebel-web-cron.sh" /usr/local/lib/roebel-web-cron/roebel-web-cron.sh
 install -d -m 755 /etc/roebel
 install -m 644 "$here/systemd/roebel-web-cron@.service" /etc/systemd/system/roebel-web-cron@.service
 for timer in "$here"/systemd/roebel-web-cron-*.timer; do

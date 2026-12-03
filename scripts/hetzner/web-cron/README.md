@@ -2,7 +2,9 @@
 
 Eleven schedules used to live in `apps/web/vercel.json`. Hobby Vercel accounts
 reject any cron that runs more than once per day, so those jobs now run here,
-on the node at `/opt/netizen/roebel/` (see `docs/STATE_OF_THE_NETIZEN_NODE.md`).
+on the relay node (see `docs/STATE_OF_THE_NETIZEN_NODE.md`). The runner is installed to
+`/usr/local/lib/roebel-web-cron/`, not under `/opt/netizen/roebel/`: `netizen up`
+rsyncs that bundle dir with `--delete` and would erase it.
 Daily and weekly crons stay on Vercel.
 
 Each timer starts `roebel-web-cron@<job>.service`, which runs
@@ -78,7 +80,7 @@ done
 rm -f /etc/systemd/system/roebel-web-cron@.service \
       /etc/systemd/system/roebel-web-cron-*.timer
 systemctl daemon-reload
-# optional: rm -rf /opt/netizen/roebel/cron /etc/roebel/web-cron.env
+# optional: rm -rf /usr/local/lib/roebel-web-cron /etc/roebel/web-cron.env
 ```
 
 Putting the sub-daily expressions back into `apps/web/vercel.json` fails the
