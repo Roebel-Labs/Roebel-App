@@ -206,10 +206,10 @@ export default function TransitLineDetail() {
             ) : null}
             {line.call_email ? (
               <Pressable
-                style={[styles.actionBtn, { backgroundColor: '#00498B' }]}
+                style={[styles.actionBtn, { backgroundColor: colors.primary }]}
                 onPress={() => Linking.openURL(`mailto:${line.call_email}`)}
               >
-                <Text style={styles.actionText}>✉️ E-Mail</Text>
+                <Text style={[styles.actionText, { color: colors.primaryForeground }]}>✉️ E-Mail</Text>
               </Pressable>
             ) : null}
             {line.website ? (
@@ -238,8 +238,8 @@ export default function TransitLineDetail() {
                       </Text>
                     ) : null}
                   </View>
-                  {i === 0 ? <Text style={styles.stopBadge}>Start</Text> : null}
-                  {i === stops.length - 1 ? <Text style={styles.stopBadge}>Ende</Text> : null}
+                  {i === 0 ? <Text style={[styles.stopBadge, { color: colors.primary }]}>Start</Text> : null}
+                  {i === stops.length - 1 ? <Text style={[styles.stopBadge, { color: colors.primary }]}>Ende</Text> : null}
                 </View>
               ))}
             </>
@@ -350,7 +350,7 @@ const styles = StyleSheet.create({
   stopDot: { width: 12, height: 12, borderRadius: 6 },
   stopName: { fontSize: 14, fontFamily: 'MonaSans-Medium' },
   stopNotes: { fontSize: 12, fontFamily: 'MonaSans-Regular', marginTop: 2 },
-  stopBadge: { fontSize: 11, fontFamily: 'MonaSans-Medium', color: '#00498B' },
+  stopBadge: { fontSize: 11, fontFamily: 'MonaSans-Medium' },
   depRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -20,7 +20,7 @@ const SUB_TYPE_LABEL: Record<string, string> = {
 export default function InviteTokenScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
   const router = useRouter();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const [showLoginDrawer, setShowLoginDrawer] = useState(false);
 
   const {
@@ -86,14 +86,14 @@ export default function InviteTokenScreen() {
           {account?.avatar_url ? (
             <Image source={{ uri: account.avatar_url }} style={styles.orgAvatar} />
           ) : (
-            <View style={[styles.orgAvatarPlaceholder, { backgroundColor: isDark ? '#1E3A5F' : '#DBEAFE' }]}>
+            <View style={[styles.orgAvatarPlaceholder, { backgroundColor: colors.primaryLight }]}>
               <Text style={styles.orgAvatarEmoji}>🏢</Text>
             </View>
           )}
           <Text style={[styles.orgName, { color: colors.textPrimary }]}>{account?.name}</Text>
           <Text style={[styles.orgType, { color: colors.textSecondary }]}>{orgTypeLabel}</Text>
           {account?.is_verified && (
-            <Text style={[styles.verified, { color: isDark ? '#7ABBF2' : '#00498B' }]}>Verifiziert ✓</Text>
+            <Text style={[styles.verified, { color: colors.primary }]}>Verifiziert ✓</Text>
           )}
         </View>
 
@@ -147,9 +147,9 @@ export default function InviteTokenScreen() {
             </Text>
             <Pressable
               onPress={() => setShowLoginDrawer(true)}
-              style={[styles.acceptButton, { backgroundColor: isDark ? '#7ABBF2' : '#00498B' }]}
+              style={[styles.acceptButton, { backgroundColor: colors.primary }]}
             >
-              <Text style={[styles.acceptText, { color: isDark ? '#1a1a2e' : '#FFFFFF' }]}>Anmelden</Text>
+              <Text style={[styles.acceptText, { color: colors.primaryForeground }]}>Anmelden</Text>
             </Pressable>
           </View>
         ) : (
@@ -159,14 +159,14 @@ export default function InviteTokenScreen() {
               disabled={isAccepting || isDeclining}
               style={[
                 styles.acceptButton,
-                { backgroundColor: isDark ? '#7ABBF2' : '#00498B' },
+                { backgroundColor: colors.primary },
                 (isAccepting || isDeclining) && styles.disabledButton,
               ]}
             >
               {isAccepting ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text style={[styles.acceptText, { color: isDark ? '#1a1a2e' : '#FFFFFF' }]}>Annehmen</Text>
+                <Text style={[styles.acceptText, { color: colors.primaryForeground }]}>Annehmen</Text>
               )}
             </Pressable>
             <Pressable

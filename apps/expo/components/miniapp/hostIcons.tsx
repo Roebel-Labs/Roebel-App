@@ -191,7 +191,7 @@ export function UsersIcon({ size = 18, color = '#000', strokeWidth = 2 }: Props)
 }
 
 /** Filled verified badge (check in a circle), like the reference sheet's "to App ✓". */
-export function VerifiedIcon({ size = 16, color = '#00498B' }: Props) {
+export function VerifiedIcon({ size = 16, color = '#000000' }: Props) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Circle cx={12} cy={12} r={10} fill={color} />

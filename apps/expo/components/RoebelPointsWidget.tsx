@@ -17,7 +17,7 @@ const TIER_LABELS: Record<string, string> = {
 
 const TIER_COLORS: Record<string, string> = {
   besucher: '#6b7280',
-  burger: '#00498B',
+  burger: '#000000',
   supporter: '#7c3aed',
 };
 

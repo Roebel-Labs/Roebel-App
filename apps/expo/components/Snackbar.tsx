@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   actionText: {
     fontSize: 14,
     fontFamily: 'MonaSans-Medium',
-    color: '#00498B',
+    color: '#000000',
   },
   closeButton: {
     padding: 4,

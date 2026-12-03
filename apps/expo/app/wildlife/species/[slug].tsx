@@ -120,7 +120,7 @@ export default function SpeciesDetailScreen() {
               {species.name_scientific}
             </Text>
           ) : null}
-          <Text style={[styles.category, { color: '#00498B' }]}>
+          <Text style={[styles.category, { color: colors.primary }]}>
             {WILDLIFE_CATEGORY_LABELS_DE[species.category]}
           </Text>
 
@@ -212,7 +212,7 @@ export default function SpeciesDetailScreen() {
                     } as any)
                   }
                 >
-                  <Text style={styles.sightingMeta}>
+                  <Text style={[styles.sightingMeta, { color: colors.primary }]}>
                     {s.individual_count > 1 ? `${s.individual_count}× ` : ''}
                     {s.near_landmark_de} · {freshnessLabelDe(s.observed_at)}
                   </Text>
@@ -299,6 +299,6 @@ const styles = StyleSheet.create({
   eventDesc: { fontSize: 13, fontFamily: 'MonaSans-Regular', lineHeight: 19, marginBottom: 4 },
   eventMeta: { fontSize: 12, fontFamily: 'MonaSans-Regular' },
   sightingRow: { padding: 12, borderRadius: 10, marginBottom: 6 },
-  sightingMeta: { fontSize: 12, fontFamily: 'MonaSans-Medium', color: '#00498B' },
+  sightingMeta: { fontSize: 12, fontFamily: 'MonaSans-Medium' },
   sightingNotes: { fontSize: 13, fontFamily: 'MonaSans-Regular', fontStyle: 'italic', marginTop: 4 },
 });

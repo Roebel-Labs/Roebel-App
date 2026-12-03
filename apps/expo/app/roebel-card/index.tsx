@@ -160,8 +160,8 @@ function BuyerLanding({ card }: BuyerLandingProps) {
             style={[
               styles.primaryButton,
               interest.isSubmitted
-                ? styles.primaryButtonSubmitted
-                : { backgroundColor: '#00498B' },
+                ? [styles.primaryButtonSubmitted, { borderColor: colors.primary }]
+                : { backgroundColor: colors.primary },
             ]}
             accessibilityRole="button"
             accessibilityLabel={
@@ -177,7 +177,7 @@ function BuyerLanding({ card }: BuyerLandingProps) {
               <Text
                 style={[
                   styles.primaryButtonText,
-                  { color: interest.isSubmitted ? '#00498B' : '#ffffff' },
+                  { color: interest.isSubmitted ? colors.primary : colors.primaryForeground },
                 ]}
               >
                 {interest.isSubmitted ? 'Interessiert ✓' : 'Interessiert'}
@@ -248,8 +248,8 @@ function BuyerLanding({ card }: BuyerLandingProps) {
             style={[
               styles.primaryButtonCompact,
               interest.isSubmitted
-                ? styles.primaryButtonCompactSubmitted
-                : { backgroundColor: '#00498B' },
+                ? [styles.primaryButtonCompactSubmitted, { borderColor: colors.primary }]
+                : { backgroundColor: colors.primary },
             ]}
             accessibilityRole="button"
             accessibilityLabel={
@@ -265,7 +265,7 @@ function BuyerLanding({ card }: BuyerLandingProps) {
               <Text
                 style={[
                   styles.primaryButtonText,
-                  { color: interest.isSubmitted ? '#00498B' : '#ffffff' },
+                  { color: interest.isSubmitted ? colors.primary : colors.primaryForeground },
                 ]}
               >
                 {interest.isSubmitted ? 'Interessiert ✓' : 'Interessiert'}
@@ -377,11 +377,11 @@ function OrgLanding() {
         <View style={styles.ctaWrapper}>
           <Pressable
             onPress={handlePartnerPress}
-            style={[styles.primaryButton, { backgroundColor: '#00498B' }]}
+            style={[styles.primaryButton, { backgroundColor: colors.primary }]}
             accessibilityRole="button"
             accessibilityLabel={'Partner werden'}
           >
-            <Text style={[styles.primaryButtonText, { color: '#ffffff' }]}>
+            <Text style={[styles.primaryButtonText, { color: colors.primaryForeground }]}>
               {'Partner werden'}
             </Text>
           </Pressable>
@@ -418,11 +418,11 @@ function OrgLanding() {
           </Pressable>
           <Pressable
             onPress={handlePartnerPress}
-            style={[styles.primaryButtonCompact, { backgroundColor: '#00498B' }]}
+            style={[styles.primaryButtonCompact, { backgroundColor: colors.primary }]}
             accessibilityRole="button"
             accessibilityLabel={'Partner werden'}
           >
-            <Text style={[styles.primaryButtonText, { color: '#ffffff' }]}>
+            <Text style={[styles.primaryButtonText, { color: colors.primaryForeground }]}>
               {'Partner werden'}
             </Text>
           </Pressable>
@@ -493,7 +493,6 @@ const styles = StyleSheet.create({
   primaryButtonSubmitted: {
     backgroundColor: 'transparent',
     borderWidth: 1.5,
-    borderColor: '#00498B',
   },
   primaryButtonCompact: {
     borderRadius: 24,
@@ -504,7 +503,6 @@ const styles = StyleSheet.create({
   primaryButtonCompactSubmitted: {
     backgroundColor: 'transparent',
     borderWidth: 1.5,
-    borderColor: '#00498B',
   },
   primaryButtonText: {
     fontSize: 15,

@@ -127,7 +127,7 @@ export default function ToursScreen() {
                 numberOfLines={1}
                 style={[
                   styles.filterText,
-                  { color: active ? '#fff' : colors.textSecondary },
+                  { color: active ? colors.primaryForeground : colors.textSecondary },
                 ]}
               >
                 {opt.label}
@@ -153,7 +153,7 @@ export default function ToursScreen() {
               style={[
                 styles.filterChip,
                 {
-                  backgroundColor: active ? '#00498B' : colors.surface,
+                  backgroundColor: active ? colors.primary : colors.surface,
                   borderColor: active ? 'transparent' : colors.border,
                 },
               ]}
@@ -162,7 +162,7 @@ export default function ToursScreen() {
                 numberOfLines={1}
                 style={[
                   styles.filterText,
-                  { color: active ? '#fff' : colors.textSecondary },
+                  { color: active ? colors.primaryForeground : colors.textSecondary },
                 ]}
               >
                 {opt.label}
@@ -179,14 +179,14 @@ export default function ToursScreen() {
           style={[
             styles.toggle,
             {
-              backgroundColor: sternfahrtOnly ? '#00498B' : colors.surface,
+              backgroundColor: sternfahrtOnly ? colors.primary : colors.surface,
             },
           ]}
         >
           <Text
             style={[
               styles.toggleText,
-              { color: sternfahrtOnly ? '#fff' : colors.textSecondary },
+              { color: sternfahrtOnly ? colors.primaryForeground : colors.textSecondary },
             ]}
           >
             ★ Nur Sternfahrten ab Röbel
@@ -212,7 +212,7 @@ export default function ToursScreen() {
             onPress={() => router.push(`/tour/${meckysTipp.slug}` as any)}
           >
             <Text style={styles.tippLabel}>★ Mecky-Tipp heute</Text>
-            <Text style={[styles.tippTitle, { color: '#00498B' }]}>{meckysTipp.title_de}</Text>
+            <Text style={[styles.tippTitle, { color: colors.primary }]}>{meckysTipp.title_de}</Text>
             {meckysTipp.subtitle_de ? (
               <Text style={[styles.tippSub, { color: '#374453' }]}>{meckysTipp.subtitle_de}</Text>
             ) : null}
@@ -294,7 +294,7 @@ function TourCard({ tour, colors }: { tour: TourRecord; colors: any }) {
         {tour.start_label_de ? ` · ab ${tour.start_label_de}` : ''}
       </Text>
       <View style={styles.tagRow}>
-        {tour.is_sternfahrt ? <FlagPill label="Sternfahrt" color="#00498B" /> : null}
+        {tour.is_sternfahrt ? <FlagPill label="Sternfahrt" color={colors.primary} /> : null}
         {tour.ferry_combo ? <FlagPill label="⛴️ Schiff" color="#00A6FB" /> : null}
         {tour.bus_combo ? <FlagPill label="🚌 Bus" color="#0077B6" /> : null}
         {tour.has_swim_stop ? <FlagPill label="🏊 Bad" color="#00B7C2" /> : null}

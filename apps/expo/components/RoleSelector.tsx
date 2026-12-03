@@ -30,15 +30,15 @@ export default function RoleSelector({ selectedRole, onSelectRole, disabled = fa
           style={[
             styles.option,
             { backgroundColor: colors.surfaceSecondary, borderColor: colors.border },
-            selectedRole === 'attester' && styles.optionSelected,
+            selectedRole === 'attester' && [styles.optionSelected, { backgroundColor: colors.primaryLight, borderColor: colors.primary }],
             disabled && styles.optionDisabled,
           ]}
           onPress={() => !disabled && onSelectRole('attester')}
           disabled={disabled}
         >
           <View style={styles.optionHeader}>
-            <View style={[styles.radio, { borderColor: colors.textTertiary }, selectedRole === 'attester' && styles.radioSelected]}>
-              {selectedRole === 'attester' && <View style={styles.radioDot} />}
+            <View style={[styles.radio, { borderColor: colors.textTertiary }, selectedRole === 'attester' && { borderColor: colors.primary }]}>
+              {selectedRole === 'attester' && <View style={[styles.radioDot, { backgroundColor: colors.primary }]} />}
             </View>
             <Text style={[styles.optionTitle, { color: colors.textPrimary }, disabled && { color: colors.textTertiary }]}>
               Als Bescheiniger
@@ -54,15 +54,15 @@ export default function RoleSelector({ selectedRole, onSelectRole, disabled = fa
           style={[
             styles.option,
             { backgroundColor: colors.surfaceSecondary, borderColor: colors.border },
-            selectedRole === 'citizen' && styles.optionSelected,
+            selectedRole === 'citizen' && [styles.optionSelected, { backgroundColor: colors.primaryLight, borderColor: colors.primary }],
             disabled && styles.optionDisabled,
           ]}
           onPress={() => !disabled && onSelectRole('citizen')}
           disabled={disabled}
         >
           <View style={styles.optionHeader}>
-            <View style={[styles.radio, { borderColor: colors.textTertiary }, selectedRole === 'citizen' && styles.radioSelected]}>
-              {selectedRole === 'citizen' && <View style={styles.radioDot} />}
+            <View style={[styles.radio, { borderColor: colors.textTertiary }, selectedRole === 'citizen' && { borderColor: colors.primary }]}>
+              {selectedRole === 'citizen' && <View style={[styles.radioDot, { backgroundColor: colors.primary }]} />}
             </View>
             <Text style={[styles.optionTitle, { color: colors.textPrimary }, disabled && { color: colors.textTertiary }]}>
               Als Bürger
@@ -111,10 +111,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
   },
-  optionSelected: {
-    backgroundColor: '#E3F2FD',
-    borderColor: '#00498B',
-  },
+  optionSelected: {},
   optionDisabled: {
     opacity: 0.5,
   },
@@ -132,14 +129,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  radioSelected: {
-    borderColor: '#00498B',
-  },
   radioDot: {
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: '#00498B',
   },
   optionTitle: {
     fontSize: 15,

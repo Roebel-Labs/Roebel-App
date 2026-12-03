@@ -11,5 +11,5 @@ export function seriesColors(isDark: boolean): readonly string[] {
 
 /** Brand trend color (navy) and its dark-mode step. */
 export function trendColor(isDark: boolean): string {
-  return isDark ? '#5B9BE0' : '#00498B';
+  return isDark ? '#FFFFFF' : '#000000';
 }

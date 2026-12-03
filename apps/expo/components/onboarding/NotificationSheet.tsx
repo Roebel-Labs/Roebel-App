@@ -184,10 +184,10 @@ function CustomToggle({ value, onChange }: ToggleProps) {
         <Animated.View
           style={[
             toggleStyles.thumb,
-            { backgroundColor: '#ffffff', transform: [{ translateX: thumbTranslate }] },
+            { backgroundColor: colors.primaryForeground, transform: [{ translateX: thumbTranslate }] },
           ]}
         >
-          {value && <Text style={toggleStyles.check}>✓</Text>}
+          {value && <Text style={[toggleStyles.check, { color: colors.primary }]}>✓</Text>}
         </Animated.View>
       </Animated.View>
     </Pressable>
@@ -214,7 +214,6 @@ const toggleStyles = StyleSheet.create({
     elevation: 2,
   },
   check: {
-    color: '#00498B',
     fontSize: 12,
     fontFamily: 'MonaSans-SemiBold',
   },

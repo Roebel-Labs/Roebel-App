@@ -191,7 +191,7 @@ export default function SchatzkammerScreen() {
             accessibilityLabel={`${Math.round(talerBalance)} Röbel Münzen`}
           >
             <Image source={COIN_SMALL} style={styles.balanceIcon} resizeMode="contain" />
-            <Text style={styles.rcrcBadgeText}>{Math.round(talerBalance).toLocaleString('de-DE')}</Text>
+            <Text style={[styles.rcrcBadgeText, { color: colors.primary }]}>{Math.round(talerBalance).toLocaleString('de-DE')}</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -414,7 +414,6 @@ const styles = StyleSheet.create({
   rcrcBadgeText: {
     fontFamily: 'MonaSans-SemiBold',
     fontSize: 15,
-    color: '#00498B',
   },
   balanceInline: {
     flexDirection: 'row',

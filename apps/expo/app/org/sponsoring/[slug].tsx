@@ -33,7 +33,7 @@ const REACH: { value: string; label: string }[] = [
 ];
 
 /** The two full-bleed sections keep their brand colours in both themes. */
-const REACH_BG = '#00498B';
+const REACH_BG = '#1C1917';
 const CONTACT_BG = '#171A1F';
 
 function countdown(deadlineIso: string, now: number): string {

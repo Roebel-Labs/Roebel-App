@@ -98,7 +98,7 @@ export default function ConsentModalScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.illustrationFrame}>
+        <View style={[styles.illustrationFrame, { backgroundColor: colors.primaryLight }]}>
           <Image
             source={require('../assets/illustration/consent/consent.png')}
             style={styles.illustration}
@@ -195,7 +195,6 @@ const styles = StyleSheet.create({
   illustrationFrame: {
     width: '100%',
     borderRadius: 24,
-    backgroundColor: '#E4F2FF',
     overflow: 'hidden',
     marginBottom: 24,
   },

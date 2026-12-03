@@ -69,7 +69,7 @@ function pointsToGeoJSON(
       properties: {
         id: p.id,
         emoji: p.emoji ?? '',
-        color: p.color ?? '#00498B',
+        color: p.color ?? colors.primary,
         label: p.label ?? '',
         size: p.size ?? 'md',
       },

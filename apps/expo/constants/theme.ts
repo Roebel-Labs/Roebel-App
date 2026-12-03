@@ -78,7 +78,7 @@ export const lightColors = {
   background: '#ffffff',
   /** Stage behind sheets and stacked cards (profile header + card zone). */
   backdrop: '#F0F0F0',
-  surface: '#F7F7F7',
+  surface: '#F5F5F4',
   surfaceSecondary: '#f5f5f5',
   feedBackground: '#F0F0F0',
   /** Bottom sheets and dialogs — elevated above the page (lighter than it in dark mode). */
@@ -88,19 +88,19 @@ export const lightColors = {
 
   // Text
   textPrimary: '#000000',
-  textSecondary: '#6b7280',
-  textTertiary: '#9ca3af',
+  textSecondary: '#78716C',
+  textTertiary: '#A8A29E',
   textInverted: '#ffffff',
 
   // Brand
-  primary: '#00498B',
-  primaryLight: '#E4F2FF',
+  primary: '#000000',
+  primaryLight: '#F5F5F4',
   onPrimary: '#ffffff',
 
   // Borders
-  border: '#E5E7EB',
-  borderSecondary: '#ECEDEE',
-  borderTertiary: '#F1F2F4',
+  border: '#E7E5E4',
+  borderSecondary: '#ECEAE8',
+  borderTertiary: '#F2F1EF',
 
   // Semantic
   error: '#DC2626',
@@ -109,18 +109,18 @@ export const lightColors = {
   warningBackground: '#FEF3C7',
   success: '#16a34a',
   successBackground: '#E8F5E9',
-  link: '#0a7ea4',
+  link: '#1C1917',
 
   // Component-specific
-  tabIconDefault: '#9ca3af',
-  tabIconActive: '#374453',
-  cardPlaceholder: '#e5e7eb',
-  skeleton: '#e5e7eb',
-  pressedOverlay: '#f9fafb',
-  switchTrackOff: '#d1d5db',
-  categoryBackground: '#E4F2FF',
-  disabled: '#d1d5db',
-  disabledText: '#9ca3af',
+  tabIconDefault: '#A8A29E',
+  tabIconActive: '#000000',
+  cardPlaceholder: '#E7E5E4',
+  skeleton: '#E7E5E4',
+  pressedOverlay: '#FAFAF9',
+  switchTrackOff: '#D6D3D1',
+  categoryBackground: '#F5F5F4',
+  disabled: '#D6D3D1',
+  disabledText: '#A8A29E',
 
   // Extended / shadcn-aligned (mirrors Figma "Röbel Design System" collection)
   foreground: '#0A0A0A',
@@ -132,13 +132,13 @@ export const lightColors = {
   secondary: '#F5F5F5',
   secondaryForeground: '#171717',
   muted: '#F5F5F5',
-  mutedForeground: '#6b7280',
+  mutedForeground: '#78716C',
   accent: '#F5F5F5',
   accentForeground: '#171717',
   destructive: '#EF4444',
   destructiveForeground: '#FAFAFA',
   input: '#E5E5E5',
-  ring: '#00498B',
+  ring: '#000000',
   info: '#3B82F6',
   infoBackground: '#DBEAFE',
   infoForeground: '#FFFFFF',
@@ -170,14 +170,14 @@ export const dimColors = {
 
   // Text
   textPrimary: '#e8eaed',
-  textSecondary: '#9aa0a6',
-  textTertiary: '#6e7277',
+  textSecondary: '#A8A29E',
+  textTertiary: '#78716C',
   textInverted: '#202124',
 
   // Brand
-  primary: '#7ABBF2',
-  primaryLight: '#1a3a5c',
-  onPrimary: '#3c4043',
+  primary: '#FFFFFF',
+  primaryLight: '#2E2B28',
+  onPrimary: '#0C0A09',
 
   // Borders
   border: '#2C2C30',
@@ -191,18 +191,18 @@ export const dimColors = {
   warningBackground: '#422006',
   success: '#4ade80',
   successBackground: '#1a3a2a',
-  link: '#5cb8d6',
+  link: '#E7E5E4',
 
   // Component-specific
-  tabIconDefault: '#9aa0a6',
-  tabIconActive: '#e8eaed',
+  tabIconDefault: '#A8A29E',
+  tabIconActive: '#FFFFFF',
   cardPlaceholder: '#26262A',
   skeleton: '#222225',
   pressedOverlay: '#26262A',
   switchTrackOff: '#5f6368',
-  categoryBackground: '#1a3a5c',
+  categoryBackground: '#2E2B28',
   disabled: '#5f6368',
-  disabledText: '#6e7277',
+  disabledText: '#78716C',
 
   // Extended / shadcn-aligned (mirrors Figma "Röbel Design System" collection)
   foreground: '#E8EAED',
@@ -210,17 +210,17 @@ export const dimColors = {
   cardForeground: '#E8EAED',
   popover: '#1C1C1E',
   popoverForeground: '#E8EAED',
-  primaryForeground: '#202124',
+  primaryForeground: '#0C0A09',
   secondary: '#26262A',
   secondaryForeground: '#E8EAED',
   muted: '#26262A',
-  mutedForeground: '#9DA0A4',
+  mutedForeground: '#A8A29E',
   accent: '#26262A',
   accentForeground: '#E8EAED',
   destructive: '#7F1D1D',
   destructiveForeground: '#E8EAED',
   input: '#2C2C30',
-  ring: '#7ABBF2',
+  ring: '#FFFFFF',
   info: '#5C9AF8',
   infoBackground: '#1E3A8A',
   infoForeground: '#E8EAED',
@@ -250,6 +250,10 @@ export const darkColors = {
   /** iOS elevated system background — lifts sheets off pure black. */
   sheet: '#1C1C1E',
   scrim: 'rgba(0, 0, 0, 0.6)',
+
+  // Brand — primary stays white (inherited from Dim); stone tint for the light variant.
+  primaryLight: '#1C1917',
+  categoryBackground: '#1C1917',
 
   // Borders
   border: '#2F3336',

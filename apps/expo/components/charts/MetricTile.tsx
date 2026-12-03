@@ -10,7 +10,7 @@ type Props = { label: string; value: number; delta: number | null; selected?: bo
 export default function MetricTile({ label, value, delta, selected, onPress }: Props) {
   const { colors, isDark } = useTheme();
   const selBg = isDark ? 'rgba(91,155,224,0.16)' : '#EAF2FB';
-  const selBorder = isDark ? '#5B9BE0' : '#00498B';
+  const selBorder = isDark ? '#FFFFFF' : '#000000';
   const up = delta !== null && delta > 0;
   const down = delta !== null && delta < 0;
   const deltaText = delta === null ? 'neu' : `${up ? '+' : ''}${delta} %`;

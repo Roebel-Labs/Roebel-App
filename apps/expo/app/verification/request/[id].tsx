@@ -123,8 +123,8 @@ export default function RequestSignScreen() {
   const renderFallback = (message: string) => (
     <View style={styles.fallbackCard}>
       <Text style={styles.fallbackText}>{message}</Text>
-      <Pressable style={styles.fallbackButton} onPress={closeScreen} accessibilityRole="button">
-        <Text style={styles.fallbackButtonText}>Schließen</Text>
+      <Pressable style={[styles.fallbackButton, { backgroundColor: colors.primary }]} onPress={closeScreen} accessibilityRole="button">
+        <Text style={[styles.fallbackButtonText, { color: colors.primaryForeground }]}>Schließen</Text>
       </Pressable>
     </View>
   );
@@ -277,7 +277,6 @@ const styles = StyleSheet.create({
     lineHeight: 21,
   },
   fallbackButton: {
-    backgroundColor: '#00498B',
     borderRadius: 16,
     paddingVertical: 14,
     paddingHorizontal: 32,

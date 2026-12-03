@@ -68,7 +68,7 @@ export default function MyRequestScreen() {
 
   const gradientColors: readonly [string, string] = isDark
     ? ['#1a2335', colors.background]
-    : ['#E4F2FF', '#FFFFFF'];
+    : [colors.primaryLight, colors.background];
 
   if (hasCitizenNFT) {
     return (

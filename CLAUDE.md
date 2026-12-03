@@ -186,7 +186,7 @@ chore(deps): upgrade Expo SDK
 ## Development Notes
 
 - All UI text in German (primary), English (secondary)
-- Primary color: `#00498B` (Navy, from Roebel coat of arms; rebranded 2026-06-27 from `#194383`). Secondary text `#6B7280`, borders `#B4B8C1`.
+- Primary color (Expo, Ortis rebrand 2026-12-03): black `#000000` in light, white `#FFFFFF` in dim/dark (`colors.primary` / `colors.primaryForeground`); warm stone greys (`#78716C` secondary text, `#E7E5E4` borders, `#F5F5F4` surfaces). Previously navy `#00498B` (Röbel coat of arms) — navy now survives only in tenant artwork.
 - Font: Inter family (body), Plus Jakarta Sans (headings)
 - Mecky = AI chatbot mascot (Claude-powered, German language)
 

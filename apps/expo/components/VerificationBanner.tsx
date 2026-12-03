@@ -130,9 +130,9 @@ const styles = StyleSheet.create({
     borderColor: '#FF9800',
   },
   registerBanner: {
-    backgroundColor: '#E3F2FD',
+    backgroundColor: '#F5F5F4',
     borderWidth: 1,
-    borderColor: '#00498B',
+    borderColor: '#000000',
   },
   content: {
     flexDirection: 'row',

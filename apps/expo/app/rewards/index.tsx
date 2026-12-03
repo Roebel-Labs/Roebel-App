@@ -739,7 +739,7 @@ export default function RewardsIndexScreen() {
               style={({ pressed }) => [
                 styles.referralBanner,
                 {
-                  backgroundColor: isDark ? '#1a3a5c' : '#EEF4FB',
+                  backgroundColor: colors.primaryLight,
                   borderColor: colors.primary,
                   opacity: pressed ? 0.85 : 1,
                 },

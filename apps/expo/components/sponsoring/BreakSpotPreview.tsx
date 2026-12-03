@@ -182,5 +182,5 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5, backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, overflow: 'hidden',
   },
   progressTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(127,127,127,0.25)' },
-  progressFill: { height: 3, backgroundColor: '#00498B' },
+  progressFill: { height: 3, backgroundColor: '#000000' },
 });

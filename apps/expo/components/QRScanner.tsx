@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   scanAgainButton: {
-    backgroundColor: '#00498B',
+    backgroundColor: '#000000',
     borderRadius: 12,
     paddingHorizontal: 24,
     paddingVertical: 12,
@@ -423,7 +423,7 @@ const styles = StyleSheet.create({
     padding: 32,
   },
   button: {
-    backgroundColor: '#00498B',
+    backgroundColor: '#000000',
     borderRadius: 12,
     paddingHorizontal: 24,
     paddingVertical: 12,

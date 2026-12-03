@@ -11,17 +11,17 @@ type Props = {
 const ROLE_CONFIG: Record<OrgRole, { label: string; bgLight: string; bgDark: string; textLight: string; textDark: string }> = {
   owner: {
     label: 'Inhaber',
-    bgLight: '#00498B',
-    bgDark: '#00498B',
+    bgLight: '#000000',
+    bgDark: '#FFFFFF',
     textLight: '#FFFFFF',
-    textDark: '#FFFFFF',
+    textDark: '#0C0A09',
   },
   admin: {
     label: 'Admin',
-    bgLight: '#DBEAFE',
-    bgDark: '#1E3A5F',
-    textLight: '#00498B',
-    textDark: '#7ABBF2',
+    bgLight: '#F5F5F4',
+    bgDark: '#292524',
+    textLight: '#1C1917',
+    textDark: '#E7E5E4',
   },
   member: {
     label: 'Mitglied',

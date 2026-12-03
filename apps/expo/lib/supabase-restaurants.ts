@@ -230,7 +230,7 @@ export async function createRestaurant(input: {
       ...input,
       slug: `${slug}-${Date.now().toString(36)}`,
       status: 'pending',
-      background_color: '#00498B',
+      background_color: '#000000',
     })
     .select()
     .single();

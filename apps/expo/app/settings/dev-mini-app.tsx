@@ -34,7 +34,7 @@ function devApp(url: string): MiniApp {
     tags: [],
     screenshots: [],
     permissions: ['wallet', 'rewards', 'notifications', 'circles', 'share'],
-    primaryColor: '#00498B',
+    primaryColor: '#000000',
     featured: false,
     featureImageUrl: null,
     createdAt: new Date().toISOString(),

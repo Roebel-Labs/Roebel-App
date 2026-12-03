@@ -27,7 +27,7 @@ async function getDefaultCalendarId(): Promise<string> {
   // Fallback: create a local calendar
   const newCalendarId = await Calendar.createCalendarAsync({
     title: 'Röbel Events',
-    color: '#00498B',
+    color: '#000000',
     entityType: Calendar.EntityTypes.EVENT,
     source: {
       isLocalAccount: true,

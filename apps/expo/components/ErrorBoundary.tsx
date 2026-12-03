@@ -10,7 +10,7 @@ const fallbackColors = {
   textSecondary: '#6b7280',
   surface: '#f3f4f6',
   error: '#dc2626',
-  primary: '#00498B',
+  primary: '#000000',
   onPrimary: '#ffffff',
 };
 

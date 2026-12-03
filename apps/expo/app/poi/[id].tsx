@@ -117,8 +117,8 @@ export default function PoiDetailScreen() {
               </Text>
             </View>
             {poi.is_24h ? (
-              <View style={[styles.typePill, { backgroundColor: '#00498B' + '22' }]}>
-                <Text style={[styles.typePillText, { color: '#00498B' }]}>24h</Text>
+              <View style={[styles.typePill, { backgroundColor: colors.primaryLight }]}>
+                <Text style={[styles.typePillText, { color: colors.primary }]}>24h</Text>
               </View>
             ) : null}
             {poi.is_pannendienst ? (
@@ -176,10 +176,10 @@ export default function PoiDetailScreen() {
             ) : null}
             {poi.website ? (
               <Pressable
-                style={[styles.actionBtn, { backgroundColor: '#00498B' }]}
+                style={[styles.actionBtn, { backgroundColor: colors.primary }]}
                 onPress={() => Linking.openURL(poi.website!)}
               >
-                <Text style={styles.actionText}>🌐 Website</Text>
+                <Text style={[styles.actionText, { color: colors.primaryForeground }]}>🌐 Website</Text>
               </Pressable>
             ) : null}
             <Pressable

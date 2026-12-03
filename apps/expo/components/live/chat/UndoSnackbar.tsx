@@ -40,5 +40,5 @@ const styles = StyleSheet.create({
   },
   text: { flex: 1, color: '#FFFFFF', fontSize: 14, fontFamily: F.medium },
   action: { paddingHorizontal: 10, paddingVertical: 8 },
-  actionText: { color: '#7ABBF2', fontSize: 14, fontFamily: F.bold },
+  actionText: { color: '#FFFFFF', fontSize: 14, fontFamily: F.bold },
 });

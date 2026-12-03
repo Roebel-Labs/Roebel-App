@@ -1289,7 +1289,7 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     borderWidth: 2,
     borderColor: '#ffffff',
-    backgroundColor: '#00498B',
+    backgroundColor: '#000000',
     overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',

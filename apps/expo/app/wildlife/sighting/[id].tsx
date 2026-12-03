@@ -177,7 +177,7 @@ export default function SightingDetailScreen() {
             </Pressable>
             {species ? (
               <Pressable
-                style={[styles.actionBtn, { backgroundColor: '#00498B' }]}
+                style={[styles.actionBtn, { backgroundColor: colors.primary }]}
                 onPress={() =>
                   router.push({
                     pathname: '/wildlife/species/[slug]',
@@ -185,7 +185,7 @@ export default function SightingDetailScreen() {
                   } as any)
                 }
               >
-                <Text style={styles.actionText}>Mehr zur Art</Text>
+                <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Mehr zur Art</Text>
               </Pressable>
             ) : null}
           </View>

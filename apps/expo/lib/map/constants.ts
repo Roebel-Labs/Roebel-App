@@ -30,7 +30,7 @@ export const DEFAULT_MARKER_COLOR = '#374453';
 
 // Entity type marker colors
 export const ENTITY_TYPE_COLORS: Record<string, string> = {
-  event: '#00498B',
+  event: '#000000',
   restaurant: '#E85D04',
   business: '#2B9348',
   org: '#7048E8',

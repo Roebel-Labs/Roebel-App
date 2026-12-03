@@ -15,7 +15,7 @@ export function buildFilePickerHtml(accept: readonly string[], maxBytes: number 
   const maxMb = Math.round(maxBytes / 1024 / 1024);
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>html,body{margin:0;height:100%;background:transparent;font-family:-apple-system,Roboto,sans-serif}
-label{display:flex;align-items:center;justify-content:center;height:100%;color:#00498B;font-size:16px;font-weight:600}
+label{display:flex;align-items:center;justify-content:center;height:100%;color:#000000;font-size:16px;font-weight:600}
 input{display:none}</style></head><body>
 <label for="f">Datei auswählen …</label><input id="f" type="file" accept="${accept.join(',')}">
 <script>

@@ -13,7 +13,7 @@ type Props = {
 };
 
 export default function InviteNotificationCard({ notification, onAccept, onDecline, orgAvatarUrl }: Props) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const [isAccepting, setIsAccepting] = useState(false);
   const [isDeclining, setIsDeclining] = useState(false);
   const [resolved, setResolved] = useState<'accepted' | 'declined' | null>(null);
@@ -74,14 +74,14 @@ export default function InviteNotificationCard({ notification, onAccept, onDecli
         styles.card,
         { backgroundColor: colors.surface },
         !isResolved && styles.unreadBorder,
-        !isResolved && { borderLeftColor: isDark ? '#7ABBF2' : '#00498B' },
+        !isResolved && { borderLeftColor: colors.primary },
       ]}
     >
       <View style={styles.header}>
         {orgAvatarUrl ? (
           <Image source={{ uri: orgAvatarUrl }} style={styles.avatar} />
         ) : (
-          <View style={[styles.avatarPlaceholder, { backgroundColor: isDark ? '#1E3A5F' : '#DBEAFE' }]}>
+          <View style={[styles.avatarPlaceholder, { backgroundColor: colors.primaryLight }]}>
             <Text style={styles.avatarEmoji}>🏢</Text>
           </View>
         )}
@@ -92,7 +92,7 @@ export default function InviteNotificationCard({ notification, onAccept, onDecli
           <Text style={[styles.time, { color: colors.textTertiary }]}>{timeAgo}</Text>
         </View>
         {!isResolved && (
-          <View style={[styles.unreadDot, { backgroundColor: isDark ? '#7ABBF2' : '#00498B' }]} />
+          <View style={[styles.unreadDot, { backgroundColor: colors.primary }]} />
         )}
       </View>
 
@@ -111,14 +111,14 @@ export default function InviteNotificationCard({ notification, onAccept, onDecli
             disabled={isAccepting || isDeclining}
             style={[
               styles.acceptButton,
-              { backgroundColor: isDark ? '#7ABBF2' : '#00498B' },
+              { backgroundColor: colors.primary },
               (isAccepting || isDeclining) && styles.disabledButton,
             ]}
           >
             {isAccepting ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
-              <Text style={[styles.acceptText, { color: isDark ? '#1a1a2e' : '#FFFFFF' }]}>Annehmen</Text>
+              <Text style={[styles.acceptText, { color: colors.primaryForeground }]}>Annehmen</Text>
             )}
           </Pressable>
           <Pressable
@@ -143,7 +143,7 @@ export default function InviteNotificationCard({ notification, onAccept, onDecli
             styles.resolvedText,
             {
               color: effective === 'accepted'
-                ? isDark ? '#7ABBF2' : '#00498B'
+                ? colors.primary
                 : colors.textTertiary,
             },
           ]}

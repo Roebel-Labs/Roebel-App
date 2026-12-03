@@ -33,7 +33,6 @@ import { co2SavedGrams, formatCo2 } from '@/lib/elli/co2';
 
 const MODEL_URL = 'https://www.roebel.app/models/elli.glb?v=2';
 const ELLI_YELLOW = '#FFB703';
-const NAVY = '#00498B';
 
 const ROUTE = buildPolyline(DEMO_ROUTE);
 const SPEED_MPS = ROUTE.length / DEMO_ROUTE_DURATION_S;
@@ -319,7 +318,7 @@ export default function DevElliMapScreen() {
             id="elli-route-ahead-line"
             slot="middle"
             style={{
-              lineColor: isDark ? '#7ABBF2' : NAVY,
+              lineColor: colors.primary,
               lineWidth: 7,
               lineCap: 'round',
               lineJoin: 'round',
@@ -333,7 +332,7 @@ export default function DevElliMapScreen() {
             id="elli-pickup-dot"
             style={{
               circleRadius: 9,
-              circleColor: isDark ? '#7ABBF2' : NAVY,
+              circleColor: colors.primary,
               circleStrokeColor: '#FFFFFF',
               circleStrokeWidth: 4,
               circlePitchAlignment: 'map',
@@ -463,7 +462,7 @@ export default function DevElliMapScreen() {
             <View
               style={[
                 styles.trackFill,
-                { width: `${Math.round(progress * 100)}%`, backgroundColor: isDark ? '#7ABBF2' : NAVY },
+                { width: `${Math.round(progress * 100)}%`, backgroundColor: colors.primary },
               ]}
             />
           </View>
@@ -480,7 +479,7 @@ export default function DevElliMapScreen() {
             <Text style={[styles.trackTime, { color: colors.textPrimary }]}>{hhmm(startedAt)}</Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
-            <Text style={[styles.trackLabel, { color: isDark ? '#7ABBF2' : NAVY }]}>Dein Halt</Text>
+            <Text style={[styles.trackLabel, { color: colors.primary }]}>Dein Halt</Text>
             <Text style={[styles.trackTime, { color: colors.textPrimary }]}>{hhmm(pickupAt)}</Text>
           </View>
         </View>
@@ -494,15 +493,15 @@ export default function DevElliMapScreen() {
             style={[
               styles.primaryBtn,
               notify
-                ? { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: isDark ? '#7ABBF2' : NAVY }
-                : { backgroundColor: isDark ? '#7ABBF2' : NAVY },
+                ? { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.primary }
+                : { backgroundColor: colors.primary },
             ]}
             accessibilityRole="button"
           >
             <Text
               style={[
                 styles.primaryBtnText,
-                { color: notify ? (isDark ? '#7ABBF2' : NAVY) : isDark ? '#0B1B2B' : '#FFFFFF' },
+                { color: notify ? colors.primary : colors.primaryForeground },
               ]}
             >
               {notify ? '✓ Wir sagen 2 Min vorher Bescheid' : 'Bescheid sagen, wenn Elli nah ist'}

@@ -87,7 +87,7 @@ interface MiniAppRow {
   developers?: { display_name: string | null } | { display_name: string | null }[] | null;
 }
 
-const DEFAULT_PRIMARY = '#00498B';
+const DEFAULT_PRIMARY = '#000000';
 
 const VALID_CATEGORIES: MiniAppCategory[] = [
   'community',

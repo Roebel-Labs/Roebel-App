@@ -38,7 +38,7 @@ const EXPIRY_OPTIONS: ExpiryOption[] = [
 ];
 
 export default function InviteDrawer({ visible, onClose, accountId, existingMemberWallets, onInviteSent }: Props) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const account = useActiveAccount();
 
   const [activeTab, setActiveTab] = useState<Tab>('app');
@@ -247,8 +247,8 @@ export default function InviteDrawer({ visible, onClose, accountId, existingMemb
                   onPress={() => setSelectedRole(role)}
                   style={[
                     styles.roleOption,
-                    { borderColor: selectedRole === role ? (isDark ? '#7ABBF2' : '#00498B') : colors.border },
-                    selectedRole === role && { backgroundColor: isDark ? '#1E3A5F' : '#DBEAFE' },
+                    { borderColor: selectedRole === role ? (colors.primary) : colors.border },
+                    selectedRole === role && { backgroundColor: colors.primaryLight },
                   ]}
                 >
                   <OrgRoleBadge role={role} size="medium" />
@@ -287,8 +287,8 @@ export default function InviteDrawer({ visible, onClose, accountId, existingMemb
                       onPress={() => setSelectedRole(role)}
                       style={[
                         styles.roleOption,
-                        { borderColor: selectedRole === role ? (isDark ? '#7ABBF2' : '#00498B') : colors.border },
-                        selectedRole === role && { backgroundColor: isDark ? '#1E3A5F' : '#DBEAFE' },
+                        { borderColor: selectedRole === role ? (colors.primary) : colors.border },
+                        selectedRole === role && { backgroundColor: colors.primaryLight },
                       ]}
                     >
                       <OrgRoleBadge role={role} size="medium" />
@@ -305,14 +305,14 @@ export default function InviteDrawer({ visible, onClose, accountId, existingMemb
                       onPress={() => setSelectedExpiry(idx)}
                       style={[
                         styles.expiryOption,
-                        { borderColor: selectedExpiry === idx ? (isDark ? '#7ABBF2' : '#00498B') : colors.border },
-                        selectedExpiry === idx && { backgroundColor: isDark ? '#1E3A5F' : '#DBEAFE' },
+                        { borderColor: selectedExpiry === idx ? (colors.primary) : colors.border },
+                        selectedExpiry === idx && { backgroundColor: colors.primaryLight },
                       ]}
                     >
                       <Text
                         style={[
                           styles.expiryText,
-                          { color: selectedExpiry === idx ? (isDark ? '#7ABBF2' : '#00498B') : colors.textTertiary },
+                          { color: selectedExpiry === idx ? (colors.primary) : colors.textTertiary },
                         ]}
                       >
                         {opt.label}

@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
   image: { width: 157, height: 157 },
   title: { fontFamily: fontFamily.heading, fontSize: 28, color: '#FFFFFF', textAlign: 'center' },
   buttons: { alignSelf: 'stretch', gap: 8 },
-  primary: { borderRadius: 12, paddingVertical: 13, alignItems: 'center', minHeight: 46, justifyContent: 'center', backgroundColor: '#00498B' },
+  primary: { borderRadius: 12, paddingVertical: 13, alignItems: 'center', minHeight: 46, justifyContent: 'center', backgroundColor: '#000000' },
   whatsapp: { borderRadius: 12, paddingVertical: 13, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.09)' },
   buttonText: { fontFamily: fontFamily.semiBold, fontSize: 15, color: '#FFFFFF' },
 });
