@@ -111,6 +111,8 @@ async function attachLinkedMiniApps<T extends PostRecord>(rows: T[]): Promise<T[
 // false = function missing (migration not applied) → use the legacy path
 // without re-probing on every page.
 let feedRpcAvailable: boolean | null = null;
+/** false once the server answered that get_feed_page has no p_place_ags (20261203c missing). */
+let placeRpcAvailable: boolean | null = null;
 
 export async function fetchFeedPosts(options: {
   feedType: FeedType;
@@ -120,8 +122,9 @@ export async function fetchFeedPosts(options: {
   /** accounts.id values to hide (muted + unfollowed). Server-side filter plus legacy-path filter. */
   excludeAccountIds?: string[];
   /**
-   * Ortis place scope. Anything other than plain Röbel skips the get_feed_page RPC (which has
-   * no place parameter) and filters the direct query on posts.place_ags.
+   * Ortis place scope. get_feed_page filters on posts.place_ags (migration 20261203c) and
+   * defaults to Röbel, so plain Röbel sends nothing extra; any other scope sends p_place_ags.
+   * A server without the 6-arg RPC falls back to the direct query filtered on place_ags.
    */
   place?: PlaceFilter;
 }): Promise<{ data: PostRecord[]; hasMore: boolean; likedPostIds?: string[] | null; repostedPostIds?: string[] | null }> {
@@ -129,7 +132,7 @@ export async function fetchFeedPosts(options: {
 
   const placeScoped = !!options.place?.enabled && !(options.place.ags.length === 1 && options.place.ags[0] === ROEBEL_AGS);
 
-  if (feedRpcAvailable !== false && !placeScoped) {
+  if (feedRpcAvailable !== false && !(placeScoped && placeRpcAvailable === false)) {
     const baseArgs = {
       p_feed_type: options.feedType,
       p_page: options.page,
@@ -139,14 +142,22 @@ export async function fetchFeedPosts(options: {
     // Only send the 5th arg when there is something to exclude: a client with
     // nothing hidden keeps working against the older 4-arg get_feed_page.
     const hasExclusions = !!options.excludeAccountIds?.length;
-    let { data: rpcData, error: rpcError } = await supabase.rpc(
-      'get_feed_page',
-      (hasExclusions ? { ...baseArgs, p_exclude_account_ids: options.excludeAccountIds } : baseArgs) as any,
-    );
+    // The place arg needs the 6-arg overload, which has no default for the exclusion list.
+    const args = placeScoped
+      ? { ...baseArgs, p_exclude_account_ids: options.excludeAccountIds ?? [], p_place_ags: options.place!.ags }
+      : hasExclusions
+        ? { ...baseArgs, p_exclude_account_ids: options.excludeAccountIds }
+        : baseArgs;
+    let { data: rpcData, error: rpcError } = await supabase.rpc('get_feed_page', args as any);
+    // Place-scoped call against a server without 20261203c: use the filtered direct query.
+    if (placeScoped && rpcError?.code === 'PGRST202') {
+      placeRpcAvailable = false;
+      rpcData = null;
+    }
     // PGRST202 with the 5th arg may just mean the server is still on the old
     // 4-arg function: retry once without it (the client-side filter in useFeed
     // covers the exclusion) instead of marking the whole RPC unavailable.
-    if (hasExclusions && rpcError?.code === 'PGRST202') {
+    if (!placeScoped && hasExclusions && rpcError?.code === 'PGRST202') {
       ({ data: rpcData, error: rpcError } = await supabase.rpc('get_feed_page', baseArgs));
     }
     const payload = rpcData as any;
@@ -162,7 +173,7 @@ export async function fetchFeedPosts(options: {
     // PGRST202 = function not found → migration not applied yet. Any other
     // error (network blip, transient 5xx) falls through to the legacy path
     // for THIS call but keeps probing on later calls.
-    if (rpcError?.code === 'PGRST202') {
+    if (!placeScoped && rpcError?.code === 'PGRST202') {
       feedRpcAvailable = false;
     }
   }
