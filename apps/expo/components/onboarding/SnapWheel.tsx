@@ -37,7 +37,12 @@ interface Props<T> {
   progress?: SharedValue<number>;
   /** 'strong': neighbours shrink + fade more steeply (country carousel). */
   falloff?: 'normal' | 'strong';
+  /** Endless carousel: renders LOOP_COPIES copies and silently recentres when it settles.
+   *  `progress` is then unbounded (use its fractional part). */
+  loop?: boolean;
 }
+
+const LOOP_COPIES = 7;
 
 function WheelItem({
   index,
@@ -114,10 +119,15 @@ export function SnapWheel<T>({
   isDisabled,
   progress,
   falloff = 'normal',
+  loop = false,
 }: Props<T>) {
   const reduce = useReducedMotion();
   const ref = useAnimatedRef<Animated.ScrollView>();
-  const offset = useSharedValue(index * itemSize);
+  const n = items.length;
+  // Loop: start in the middle copy so there is room to scroll both ways.
+  const base = loop ? Math.floor(LOOP_COPIES / 2) * n : 0;
+  const rendered = loop ? LOOP_COPIES * n : n;
+  const offset = useSharedValue((base + index) * itemSize);
   const lastIndex = useSharedValue(index);
   const pad = (length - itemSize) / 2;
   const indexRef = useRef(index);
@@ -134,8 +144,24 @@ export function SnapWheel<T>({
     [onIndexChange],
   );
 
+  const scrollToRaw = useCallback(
+    (raw: number, animated: boolean) => {
+      const pos = raw * itemSize;
+      (ref.current as unknown as { scrollTo: (o: object) => void } | null)?.scrollTo(
+        horizontal ? { x: pos, animated } : { y: pos, animated },
+      );
+    },
+    [itemSize, horizontal, ref],
+  );
+
   const settle = useCallback(
-    (i: number) => {
+    (raw: number) => {
+      if (loop) {
+        // Drifted out of the middle copies: jump to the same item in the centre copy (invisible).
+        if (raw < 2 * n || raw >= (LOOP_COPIES - 2) * n) scrollToRaw(base + (((raw % n) + n) % n), false);
+        return;
+      }
+      const i = raw;
       if (!isDisabled?.(items[i], i)) return;
       // Snap back to the closest enabled item.
       let best = i;
@@ -151,7 +177,7 @@ export function SnapWheel<T>({
         horizontal ? { x: pos, animated: true } : { y: pos, animated: true },
       );
     },
-    [items, isDisabled, itemSize, horizontal, ref],
+    [items, isDisabled, itemSize, horizontal, ref, loop, n, base, scrollToRaw],
   );
 
   const onScroll = useAnimatedScrollHandler({
@@ -161,7 +187,9 @@ export function SnapWheel<T>({
       // Shared values are written on the UI thread by design.
       // eslint-disable-next-line react-hooks/immutability
       if (progress) progress.value = v / itemSize;
-      const i = Math.max(0, Math.min(items.length - 1, Math.round(v / itemSize)));
+      const raw = Math.max(0, Math.min(rendered - 1, Math.round(v / itemSize)));
+      // Compare the item (not the copy), so a loop recentre jump causes no tick.
+      const i = raw % n;
       if (i !== lastIndex.value) {
         lastIndex.value = i;
         runOnJS(tick)(i);
@@ -169,19 +197,24 @@ export function SnapWheel<T>({
     },
     onMomentumEnd: (e) => {
       const v = horizontal ? e.contentOffset.x : e.contentOffset.y;
-      const i = Math.max(0, Math.min(items.length - 1, Math.round(v / itemSize)));
-      runOnJS(settle)(i);
+      const raw = Math.max(0, Math.min(rendered - 1, Math.round(v / itemSize)));
+      runOnJS(settle)(raw);
     },
   });
 
   // External index changes (tap on a label, "Ändern") scroll the wheel there.
   useEffect(() => {
     const cur = Math.round(offset.value / itemSize);
-    if (cur === index) return;
-    const pos = index * itemSize;
-    const node = ref.current as unknown as { scrollTo: (o: object) => void } | null;
-    node?.scrollTo(horizontal ? { x: pos, animated: !reduce } : { y: pos, animated: !reduce });
-  }, [index, itemSize, horizontal, reduce, offset, ref]);
+    const curItem = ((cur % n) + n) % n;
+    if (curItem === index) return;
+    // Loop: take the shorter way round.
+    let delta = index - curItem;
+    if (loop) {
+      if (delta > n / 2) delta -= n;
+      if (delta < -n / 2) delta += n;
+    }
+    scrollToRaw(cur + delta, !reduce);
+  }, [index, itemSize, reduce, offset, loop, n, scrollToRaw]);
 
   return (
     <View style={[horizontal ? { width: '100%', height: crossSize } : { height: length, width: crossSize }, style]}>
@@ -194,22 +227,22 @@ export function SnapWheel<T>({
         decelerationRate="fast"
         onScroll={onScroll}
         scrollEventThrottle={16}
-        contentOffset={horizontal ? { x: index * itemSize, y: 0 } : { x: 0, y: index * itemSize }}
+        contentOffset={horizontal ? { x: (base + index) * itemSize, y: 0 } : { x: 0, y: (base + index) * itemSize }}
         onContentSizeChange={() => {
           // Android ignores contentOffset on first layout — place the wheel once, unanimated.
           if (placed.current) return;
           placed.current = true;
-          const pos = indexRef.current * itemSize;
-          (ref.current as unknown as { scrollTo: (o: object) => void } | null)?.scrollTo(
-            horizontal ? { x: pos, animated: false } : { y: pos, animated: false },
-          );
+          scrollToRaw(base + indexRef.current, false);
         }}
         contentContainerStyle={horizontal ? { paddingHorizontal: pad } : { paddingVertical: pad }}
       >
-        {items.map((item, i) => (
+        {Array.from({ length: rendered }, (_, k) => {
+          const i = k % n;
+          const item = items[i];
+          return (
           <WheelItem
-            key={keyOf(item, i)}
-            index={i}
+            key={loop ? `${Math.floor(k / n)}-${keyOf(item, i)}` : keyOf(item, i)}
+            index={k}
             offset={offset}
             itemSize={itemSize}
             horizontal={horizontal}
@@ -219,7 +252,8 @@ export function SnapWheel<T>({
           >
             {renderItem(item, i, i === index)}
           </WheelItem>
-        ))}
+          );
+        })}
       </Animated.ScrollView>
     </View>
   );

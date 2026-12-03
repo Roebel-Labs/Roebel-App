@@ -44,7 +44,8 @@ function Ruler({ progress, color, strong }: { progress: { value: number }; color
   const reduce = useReducedMotion();
   const count = STATES.length * TICKS_PER_ITEM + 40;
   const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: reduce ? 0 : -progress.value * TICKS_PER_ITEM * TICK_GAP }],
+    // The tick pattern repeats every item, so the fractional part is enough (endless carousel).
+    transform: [{ translateX: reduce ? 0 : -(((progress.value % 1) + 1) % 1) * TICKS_PER_ITEM * TICK_GAP }],
   }));
   return (
     <View style={styles.rulerClip}>
@@ -145,6 +146,7 @@ export function StateStep({
         <SnapWheel
           horizontal
           variant="arc"
+          loop
           items={STATES}
           itemSize={ITEM}
           length={SCREEN_W}
