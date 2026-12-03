@@ -59,6 +59,16 @@
       "ios": {
         "simulator": false
       }
+    },
+    "ortis-preview": {
+      "channel": "ortis-preview",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "ios": {
+        "simulator": false
+      }
     }
   },
   "submit": {
