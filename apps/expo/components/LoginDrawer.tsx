@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import { useActiveAccount } from 'thirdweb/react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { LoginBenefits, ThirdwebLoginOptions } from '@/components/login/ThirdwebLoginOptions';
 import BottomDrawer from './BottomDrawer';
@@ -15,6 +16,14 @@ type Props = {
 
 export default function LoginDrawer({ visible, onClose, hidePasskey = false }: Props) {
   const { colors } = useTheme();
+  // Google/Apple/E-Mail sign-in via thirdweb has no callback here: close as soon as an account
+  // appears while the drawer is open (several callers don't gate `visible` on the account).
+  const account = useActiveAccount();
+  const hadAccount = useRef(!!account);
+  useEffect(() => {
+    if (visible && account && !hadAccount.current) onClose();
+    hadAccount.current = !!account;
+  }, [account, visible, onClose]);
 
   return (
     <BottomDrawer visible={visible} onClose={onClose} snapPoint={0.75}>

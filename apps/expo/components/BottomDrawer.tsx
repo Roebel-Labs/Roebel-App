@@ -148,13 +148,21 @@ export default function BottomDrawer({
       }
     } else if (mounted) {
       pendingOpen.current = false;
-      // Parent-driven close: slide out, then unmount.
+      // Parent-driven close: slide out, then unmount. Unmount even when the animation is
+      // interrupted (finished=false) — e.g. the app was backgrounded for a Google/OAuth sign-in and
+      // closed while away; otherwise the sheet stays mounted and the page behind stays scaled down.
       progress.set(
-        withTiming(0, SHEET_CLOSE_TIMING, (finished) => {
-          if (finished) runOnJS(unmount)();
+        withTiming(0, SHEET_CLOSE_TIMING, () => {
+          runOnJS(unmount)();
         })
       );
+      const fallback = setTimeout(() => {
+        progress.set(0);
+        unmount();
+      }, (SHEET_CLOSE_TIMING.duration ?? 300) + 400);
+      return () => clearTimeout(fallback);
     }
+    return undefined;
     // `mounted` is read, not tracked: only `visible` drives the animation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);

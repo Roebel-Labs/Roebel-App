@@ -35,6 +35,8 @@ interface Props<T> {
   isDisabled?: (item: T, index: number) => boolean;
   /** UI-thread mirror of the scroll position, in items (for rulers/needles). */
   progress?: SharedValue<number>;
+  /** 'strong': neighbours shrink + fade more steeply (country carousel). */
+  falloff?: 'normal' | 'strong';
 }
 
 function WheelItem({
@@ -44,6 +46,7 @@ function WheelItem({
   horizontal,
   variant,
   reduce,
+  falloff,
   children,
 }: {
   index: number;
@@ -52,13 +55,19 @@ function WheelItem({
   horizontal: boolean;
   variant: Variant;
   reduce: boolean;
+  falloff: 'normal' | 'strong';
   children: React.ReactNode;
 }) {
   const style = useAnimatedStyle(() => {
     const d = offset.value / itemSize - index; // >0 = item is before the centre
     const a = Math.abs(d);
-    const scale = interpolate(a, [0, 1, 3], [1, 0.72, 0.5], Extrapolation.CLAMP);
-    const opacity = interpolate(a, [0, 1, 2.5], [1, 0.45, 0.12], Extrapolation.CLAMP);
+    const strong = falloff === 'strong';
+    const scale = strong
+      ? interpolate(a, [0, 1, 2, 3], [1, 0.62, 0.42, 0.3], Extrapolation.CLAMP)
+      : interpolate(a, [0, 1, 3], [1, 0.72, 0.5], Extrapolation.CLAMP);
+    const opacity = strong
+      ? interpolate(a, [0, 1, 2, 3], [1, 0.5, 0.2, 0], Extrapolation.CLAMP)
+      : interpolate(a, [0, 1, 2.5], [1, 0.45, 0.12], Extrapolation.CLAMP);
     if (reduce) return { opacity };
     if (variant === 'arc') {
       return {
@@ -104,6 +113,7 @@ export function SnapWheel<T>({
   style,
   isDisabled,
   progress,
+  falloff = 'normal',
 }: Props<T>) {
   const reduce = useReducedMotion();
   const ref = useAnimatedRef<Animated.ScrollView>();
@@ -205,6 +215,7 @@ export function SnapWheel<T>({
             horizontal={horizontal}
             variant={variant}
             reduce={reduce}
+            falloff={falloff}
           >
             {renderItem(item, i, i === index)}
           </WheelItem>

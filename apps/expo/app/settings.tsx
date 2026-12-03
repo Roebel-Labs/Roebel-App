@@ -470,6 +470,22 @@ export default function SettingsScreen() {
             </Pressable>
           )}
           {isDeveloperMode && (
+            <Pressable
+              style={[styles.themeOptionRow, { borderBottomWidth: 1, borderBottomColor: colors.borderSecondary }]}
+              onPress={() => router.push('/welcome' as any)}
+            >
+              <View style={styles.themeOptionTextContainer}>
+                <Text style={[styles.themeOptionLabel, { color: colors.textPrimary }]}>
+                  Onboarding durchspielen
+                </Text>
+                <Text style={[styles.themeOptionDescription, { color: colors.textSecondary }]}>
+                  Alle Schritte mit diesem Konto erneut durchlaufen – vorhandene Angaben bleiben vorausgefüllt.
+                </Text>
+              </View>
+              <Text style={[styles.chevron, { color: colors.textTertiary }]}>›</Text>
+            </Pressable>
+          )}
+          {isDeveloperMode && (
             <Pressable style={styles.themeOptionRow} onPress={() => router.push('/live/testlauf' as any)}>
               <View style={styles.themeOptionTextContainer}>
                 <Text style={[styles.themeOptionLabel, { color: colors.textPrimary }]}>

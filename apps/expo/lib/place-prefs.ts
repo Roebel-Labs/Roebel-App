@@ -235,6 +235,13 @@ export async function getPlacePrefs(): Promise<PlacePrefs> {
 }
 
 /**
+ * Remote sync stays OFF until upsert/get run through a signature-checked edge function
+ * (the 20261203 RPC draft trusts a client-supplied wallet and was never applied).
+ * Until then place prefs are device-local (AsyncStorage).
+ */
+export const REMOTE_PLACE_PREFS_ENABLED = false;
+
+/**
  * Save a partial change: local first (instant), then Supabase. Never throws.
  * The whole object is pushed, so an earlier failed remote write is healed too.
  */
@@ -244,10 +251,15 @@ export async function savePlacePrefs(patch: Partial<PlacePrefs>, wallet?: string
   dirtyRemote = true;
   notify();
   await persistLocal();
-  const ok = await pushRemote(wallet, toRemote(cache));
-  if (ok) {
-    dirtyRemote = false;
-    await persistLocal();
+  // Fire-and-forget: RN fetch has no timeout, so awaiting the remote write could hang the
+  // onboarding "Weiter" button forever (it did, with the RPC not deployed).
+  if (REMOTE_PLACE_PREFS_ENABLED) {
+    void pushRemote(wallet, toRemote(cache)).then(async (ok) => {
+      if (ok) {
+        dirtyRemote = false;
+        await persistLocal();
+      }
+    });
   }
   return cache;
 }
@@ -258,7 +270,7 @@ export async function savePlacePrefs(patch: Partial<PlacePrefs>, wallet?: string
  */
 let remoteSyncedFor: string | null = null;
 export async function syncPlacePrefs(wallet: string | null | undefined): Promise<void> {
-  if (!wallet || remoteSyncedFor === wallet) return;
+  if (!REMOTE_PLACE_PREFS_ENABLED || !wallet || remoteSyncedFor === wallet) return;
   remoteSyncedFor = wallet;
   await load();
   if (dirtyRemote) {

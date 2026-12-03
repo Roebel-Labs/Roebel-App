@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@/context/ThemeContext';
 import { usePlacePrefs } from '@/lib/place-prefs';
 import { StepLabel, StepShell, StepTitle, type StepProps } from '@/components/onboarding/StepShell';
@@ -14,8 +15,17 @@ const NOW = new Date();
 const MAX_YEAR = NOW.getFullYear();
 const MIN_YEAR = 1920;
 const YEARS = Array.from({ length: MAX_YEAR - MIN_YEAR + 1 }, (_, i) => MIN_YEAR + i);
-const ITEM = 56;
-const WHEEL_LEN = ITEM * 5;
+const ITEM = 64;
+const WHEEL_LEN = ITEM * 7;
+const FADE = ITEM * 2.6;
+
+/** '#RRGGBB' → 'rgba(r,g,b,a)' so the edge fades go from the background colour to transparent. */
+function alpha(hex: string, a: number): string {
+  const h = hex.replace('#', '');
+  if (h.length !== 6) return `rgba(0,0,0,${a})`;
+  const n = parseInt(h, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
 
 type Part = 'month' | 'day' | 'year';
 
@@ -99,8 +109,7 @@ export function BirthdayStep({ mode, onDone, onBack, stepIndex, stepCount }: Ste
           </View>
         </View>
 
-        <View style={[styles.wheelWrap, { borderColor: colors.border }]}>
-          <View pointerEvents="none" style={[styles.band, { backgroundColor: colors.surface }]} />
+        <View style={styles.wheelWrap}>
           {part === 'month' && (
             <SnapWheel
               key="month"
@@ -108,6 +117,7 @@ export function BirthdayStep({ mode, onDone, onBack, stepIndex, stepCount }: Ste
               itemSize={ITEM}
               length={WHEEL_LEN}
               crossSize={132}
+              falloff="strong"
               index={month}
               onIndexChange={setMonth}
               keyOf={(m) => m}
@@ -121,6 +131,7 @@ export function BirthdayStep({ mode, onDone, onBack, stepIndex, stepCount }: Ste
               itemSize={ITEM}
               length={WHEEL_LEN}
               crossSize={132}
+              falloff="strong"
               index={safeDay - 1}
               onIndexChange={(i) => setDay(i + 1)}
               keyOf={(d) => String(d)}
@@ -134,12 +145,24 @@ export function BirthdayStep({ mode, onDone, onBack, stepIndex, stepCount }: Ste
               itemSize={ITEM}
               length={WHEEL_LEN}
               crossSize={132}
+              falloff="strong"
               index={YEARS.indexOf(year)}
               onIndexChange={(i) => setYear(YEARS[i])}
               keyOf={(y) => String(y)}
               renderItem={(y) => <Text style={[styles.wheelText, { color: colors.textPrimary }]}>{y}</Text>}
             />
           )}
+          {/* Items fade into the page background at the top and bottom (light + dim/dark). */}
+          <LinearGradient
+            pointerEvents="none"
+            colors={[colors.background, alpha(colors.background, 0)]}
+            style={[styles.fade, { top: 0 }]}
+          />
+          <LinearGradient
+            pointerEvents="none"
+            colors={[alpha(colors.background, 0), colors.background]}
+            style={[styles.fade, { bottom: 0 }]}
+          />
         </View>
       </View>
     </StepShell>
@@ -156,11 +179,9 @@ const styles = StyleSheet.create({
   wheelWrap: {
     width: 132,
     height: WHEEL_LEN,
-    borderRadius: 24,
-    borderWidth: 1,
     overflow: 'hidden',
     justifyContent: 'center',
   },
-  band: { position: 'absolute', left: 8, right: 8, height: ITEM, borderRadius: 16, top: (WHEEL_LEN - ITEM) / 2 },
-  wheelText: { fontFamily: 'MonaSansSemiCondensed-Bold', fontSize: 26 },
+  fade: { position: 'absolute', left: 0, right: 0, height: FADE },
+  wheelText: { fontFamily: 'MonaSansSemiCondensed-Bold', fontSize: 44, lineHeight: 52 },
 });

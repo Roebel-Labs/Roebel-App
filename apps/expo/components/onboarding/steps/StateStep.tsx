@@ -2,8 +2,6 @@ import React, { useState } from 'react';
 import { Dimensions, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, {
-  FadeIn,
-  FadeOut,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -11,6 +9,7 @@ import Animated, {
 import { useTheme } from '@/context/ThemeContext';
 import { DEFAULT_STATE, STATES, usePlacePrefs, type StateCode } from '@/lib/place-prefs';
 import { StepLabel, StepShell, type StepProps } from '@/components/onboarding/StepShell';
+import { SwapFade } from '@/components/onboarding/SwapFade';
 import { SnapWheel } from '@/components/onboarding/SnapWheel';
 import { AnimatedNumber } from '@/components/onboarding/AnimatedNumber';
 
@@ -126,16 +125,11 @@ export function StateStep({
           <StepLabel>Bundesland</StepLabel>
         </View>
         <View style={styles.nameBox}>
-          <Animated.Text
-            key={state.code}
-            entering={FadeIn.duration(reduce ? 150 : 260)}
-            exiting={FadeOut.duration(reduce ? 100 : 160)}
-            style={[styles.stateName, { color: colors.textPrimary }]}
-            numberOfLines={2}
-            adjustsFontSizeToFit
-          >
-            {state.name}
-          </Animated.Text>
+          <SwapFade swapKey={state.code}>
+            <Text style={[styles.stateName, { color: colors.textPrimary }]} numberOfLines={2} adjustsFontSizeToFit>
+              {state.name}
+            </Text>
+          </SwapFade>
         </View>
         <View style={styles.subRow}>
           <Text style={[styles.sub, { color: colors.textSecondary }]}>{state.capital} · </Text>
