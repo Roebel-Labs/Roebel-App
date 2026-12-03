@@ -215,10 +215,13 @@ function fromRemote(r: RemoteRow): PlacePrefs {
   };
 }
 
+type AnyRpc = (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+
 async function pushRemote(wallet: string | null | undefined, patch: Record<string, unknown>): Promise<boolean> {
   if (!wallet || Object.keys(patch).length === 0) return false;
   try {
-    const { error } = await supabase.rpc('upsert_my_place_prefs', { p_wallet: wallet.toLowerCase(), p_prefs: patch });
+    // No generated DB types in the app: rpc() is untyped, hence the cast.
+    const { error } = await (supabase as unknown as { rpc: AnyRpc }).rpc('upsert_my_place_prefs', { p_wallet: wallet.toLowerCase(), p_prefs: patch });
     return !error;
   } catch {
     return false;
@@ -266,7 +269,7 @@ export async function syncPlacePrefs(wallet: string | null | undefined): Promise
     return;
   }
   try {
-    const { data, error } = await supabase.rpc('get_my_place_prefs', { p_wallet: wallet.toLowerCase() });
+    const { data, error } = await (supabase as unknown as { rpc: AnyRpc }).rpc('get_my_place_prefs', { p_wallet: wallet.toLowerCase() });
     const row = (Array.isArray(data) ? data[0] : data) as RemoteRow | null;
     if (error || !row || !row.updated_at) return;
     if (!cache.updatedAt || row.updated_at > cache.updatedAt) {

@@ -6,7 +6,8 @@ import { TransitionStack } from '@/lib/navigation/TransitionStack';
 import { WelcomeWizardProvider, useWelcomeWizard } from '@/context/WelcomeWizardContext';
 import { useTheme } from '@/context/ThemeContext';
 
-const STEP_SCREENS = ['name', 'role', 'citizen-data', 'follow', 'consent'];
+// The Ortis place steps (name … interests) draw their own header (components/onboarding/StepShell).
+const STEP_SCREENS = ['role', 'citizen-data', 'follow', 'consent'];
 
 function WizardHeader() {
   const { colors } = useTheme();
@@ -33,6 +34,12 @@ export default function WelcomeLayout() {
       <TransitionStack screenOptions={{ headerShown: false }}>
         <TransitionStack.Screen name="index" />
         <TransitionStack.Screen name="name" />
+        <TransitionStack.Screen name="birthday" />
+        <TransitionStack.Screen name="country" />
+        <TransitionStack.Screen name="state" />
+        <TransitionStack.Screen name="hometown" />
+        <TransitionStack.Screen name="region" options={{ gestureEnabled: false }} />
+        <TransitionStack.Screen name="interests" />
         <TransitionStack.Screen name="role" />
         <TransitionStack.Screen name="citizen-data" />
         <TransitionStack.Screen name="follow" />

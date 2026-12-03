@@ -23,7 +23,6 @@ let normalized: string[] | null = null;
 /** Sorted by population, largest first. */
 export function loadGemeinden(): GemeindeRow[] {
   if (!rows) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     rows = require('@/assets/data/gemeinden-de.json') as GemeindeRow[];
     normalized = rows.map((r) => normalizeName(r[1]));
   }
