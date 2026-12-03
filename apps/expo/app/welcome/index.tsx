@@ -52,9 +52,9 @@ function HeadlineWord({ word, index, reduceMotion }: { word: string; index: numb
 /**
  * Welcome screen.
  *  - Logged in (pushed by UserContext for a row without onboarding): "Loslegen" into the wizard.
- *  - Logged out (first launch while the passkey gate is open, see app/consent.tsx): the passkey
- *    "Unabhängiges Konto" comes FIRST (with the 12-word link under it while the 'words' surface
- *    is open), then the thirdweb login and "Erst mal umsehen". A new
+ *  - Logged out (first launch while the passkey gate is open, see app/consent.tsx): the primary
+ *    "Wallet erstellen" (12 words, while the 'words' surface is open) comes FIRST, then the
+ *    passkey "Unabhängiges Konto", the thirdweb login and "Erst mal umsehen". A new
  *    passkey account lands in the app right away; the wizard steps wait on the profile card.
  * Ortis look (2026-12-03): full-bleed hero photo, condensed headline, mark overlapping the edge.
  * Auth logic and gates are unchanged.
@@ -154,6 +154,27 @@ export default function WelcomeIntroScreen() {
             <>
               <Text style={[styles.title, { color: colors.textPrimary }]}>Registrieren</Text>
 
+              {/* Primary path while the 'words' surface is open: an own wallet with 12 words. */}
+              {wordsOpen ? (
+                <>
+                  <Pressable
+                    onPress={() => router.push('/passkey/words-signup' as any)}
+                    style={({ pressed }) => [
+                      styles.primaryButton,
+                      styles.walletButton,
+                      { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 },
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityHint="Erstellt eine Wallet. Du bekommst 12 Wörter, die nur dir gehören."
+                  >
+                    <Text style={[styles.primaryButtonText, { color: colors.primaryForeground }]}>Wallet erstellen</Text>
+                  </Pressable>
+                  <Text style={[styles.walletCaption, { color: colors.textSecondary }]}>
+                    Du bekommst 12 Wörter, die nur dir gehören.
+                  </Text>
+                </>
+              ) : null}
+
               {/* Renders nothing unless the passkey gate is open. */}
               <PasskeySignInOption
                 initiallyOpen
@@ -162,17 +183,6 @@ export default function WelcomeIntroScreen() {
                 }}
               />
 
-              {wordsOpen ? (
-                <Pressable
-                  onPress={() => router.push('/passkey/words-signup' as any)}
-                  style={[styles.textButton, styles.wordsLink]}
-                  accessibilityRole="button"
-                >
-                  <Text style={[styles.link, { color: colors.textPrimary }]}>
-                    Ohne Apple- oder Google-Schlüsselbund: mit 12 Wörtern
-                  </Text>
-                </Pressable>
-              ) : null}
 
               {/* The standard sign-in options inline (same block as the login sheet). */}
               <View
@@ -276,7 +286,8 @@ const styles = StyleSheet.create({
   lead: { fontFamily: 'MonaSans-Regular', fontSize: 15, lineHeight: 21, textAlign: 'center' },
   inlineLogin: { marginTop: 4 },
   textButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  wordsLink: { marginTop: 0, marginBottom: 8, paddingHorizontal: 8 },
+  walletButton: { marginTop: 0 },
+  walletCaption: { fontFamily: 'MonaSans-Regular', fontSize: 13, textAlign: 'center', marginTop: 8, marginBottom: 16 },
   plain: { fontFamily: 'MonaSans-Regular', fontSize: 15, textAlign: 'center' },
   link: { fontFamily: 'MonaSans-SemiBold', fontSize: 15, textAlign: 'center', textDecorationLine: 'underline' },
   legal: { marginTop: 20, fontFamily: 'MonaSans-Regular', fontSize: 12, lineHeight: 17, textAlign: 'center' },

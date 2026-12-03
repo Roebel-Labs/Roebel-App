@@ -83,7 +83,8 @@ export function BigButton({
 }) {
   const { colors } = useTheme();
   const bg = kind === 'primary' ? colors.primary : kind === 'danger' ? colors.error : 'transparent';
-  const fg = kind === 'secondary' ? colors.primary : '#fff';
+  // Ortis primary is black in light and white in dark mode: primary text follows primaryForeground.
+  const fg = kind === 'secondary' ? colors.primary : kind === 'danger' ? '#fff' : colors.primaryForeground;
   const inactive = busy || disabled;
   return (
     <Pressable

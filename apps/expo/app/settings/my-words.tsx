@@ -6,6 +6,9 @@
  *   - "Meine 12 Wörter anzeigen": one device unlock, then the words. They live only in this
  *     screen's state: cleared when the app goes to the background and on unmount; while
  *     'inactive' (iOS app-switcher snapshot) a blank cover hides them.
+ *   - "Privaten Schlüssel anzeigen": one device unlock, then the owner key (m/44'/60'/0'/0/0 of the
+ *     words) as hex, with a self-clearing copy button. Held like the words: cleared on background
+ *     and unmount, covered while 'inactive'.
  *   - "Wörter bestätigen" while unconfirmed: three of the words (one device unlock, or none if
  *     they are already on screen) → `markConfirmed`.
  *   - "Backup-Datei speichern" (plan 4), only when the binary has the share module: a password
@@ -24,13 +27,14 @@ import { ActivityIndicator, AppState, ScrollView, StyleSheet, Text, TextInput, V
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useActiveAccount, useActiveWallet, useDisconnect } from 'thirdweb/react';
-import { isAddressEqual, type Address } from 'viem';
+import { bytesToHex, isAddressEqual, type Address } from 'viem';
 
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
 import { BigButton, Card, Notice, ScreenHeader, passkeyStyles, usePasskeyGate } from '@/components/passkey/PasskeyUi';
 import WordsConfirm from '@/components/passkey/WordsConfirm';
 import WordsGrid from '@/components/passkey/WordsGrid';
+import CopySecretButton from '@/components/passkey/CopySecretButton';
 import WordsInput from '@/components/passkey/WordsInput';
 import { passkeySessionOf } from '@/lib/passkey/active';
 import { exportBackup } from '@/lib/passkey/backup-export';
@@ -58,10 +62,14 @@ const EXPORT_TEXT =
   'Wähle ein Passwort für die Datei. Wenn du das Passwort vergisst, kann niemand die Datei öffnen, auch wir nicht.';
 const EXPORTED_TEXT = 'Gespeichert. Lege die Datei an einen Ort, an den du auch ohne dieses Handy kommst.';
 const ENCRYPTING_TEXT = 'Datei wird verschlüsselt …';
+const KEY_TEXT =
+  'Das ist der private Schlüssel hinter deinen 12 Wörtern. Er steuert deine Wallet: Mit ihm kannst du sie in einer anderen Wallet-App verwalten. Gib ihn niemandem, auch Ortis fragt nie danach.';
+const KEY_HINT =
+  'Hinweis: In einer anderen App erscheint dazu eine andere Adresse. Sie ist der Besitzer deiner Ortis-Wallet, nicht die Wallet selbst.';
 
-type View_ = 'loading' | 'main' | 'show' | 'confirm' | 'reenter' | 'export';
+type View_ = 'loading' | 'main' | 'show' | 'key' | 'confirm' | 'reenter' | 'export';
 type NoticeState = { tone: 'error' | 'info' | 'success'; text: string } | null;
-type Busy = 'show' | 'confirm' | 'reenter' | 'delete' | 'discard' | 'export' | null;
+type Busy = 'show' | 'key' | 'confirm' | 'reenter' | 'delete' | 'discard' | 'export' | null;
 
 const isCancel = (e: unknown) => e instanceof PhraseCancelledError || /cancel/i.test(e instanceof Error ? e.message : String(e));
 const loadStore = () => import('@/lib/passkey/phrase-store-runtime').then((m) => m.phraseStore);
@@ -90,6 +98,8 @@ export default function MyWordsScreen() {
   // The phrase is screen state only; `held` lets the AppState listener see it without re-subscribing.
   const [phrase, setPhrase] = useState<string | null>(null);
   const held = useRef(false);
+  // The owner private key (hex), derived from the words only while the 'key' view is open.
+  const [privateKey, setPrivateKey] = useState<string | null>(null);
   // iOS-only in effect: iOS reports 'inactive' while it takes the app-switcher snapshot; Android
   // goes straight to 'background' (where the words are dropped anyway). The cover hides them.
   const [covered, setCovered] = useState(false);
@@ -104,6 +114,7 @@ export default function MyWordsScreen() {
   const forget = useCallback(() => {
     held.current = false;
     setPhrase(null);
+    setPrivateKey(null);
   }, []);
 
   const clearPasswords = useCallback(() => {
@@ -144,7 +155,7 @@ export default function MyWordsScreen() {
       if (!exporting.current) clearPasswords();
       if (!held.current) return;
       forget();
-      setView((v) => (v === 'show' || v === 'confirm' ? 'main' : v));
+      setView((v) => (v === 'show' || v === 'key' || v === 'confirm' ? 'main' : v));
     });
     return () => {
       sub.remove();
@@ -182,6 +193,25 @@ export default function MyWordsScreen() {
     setNotice(null);
     try {
       if (await readWords()) setView('show');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const showKey = async () => {
+    if (busy) return;
+    setBusy('key');
+    setNotice(null);
+    try {
+      const p = await readWords();
+      if (!p) return;
+      const raw = wordsFromSeed(p).account(0).getHdKey().privateKey;
+      if (!raw) {
+        setNotice({ tone: 'error', text: FAILED_TEXT });
+        return;
+      }
+      setPrivateKey(bytesToHex(raw));
+      setView('key');
     } finally {
       setBusy(null);
     }
@@ -353,7 +383,7 @@ export default function MyWordsScreen() {
   }
 
   const body = (t: string) => <Text style={[passkeyStyles.body, { color: colors.textSecondary }]}>{t}</Text>;
-  const holding = view === 'show' || view === 'confirm';
+  const holding = view === 'show' || view === 'key' || view === 'confirm';
 
   return (
     <SafeAreaView style={[passkeyStyles.container, { backgroundColor: colors.background }]} edges={['top']}>
@@ -373,10 +403,30 @@ export default function MyWordsScreen() {
           <>
             {body('Schreib die Wörter auf Papier, in dieser Reihenfolge.')}
             <WordsGrid words={(phrase ?? '').split(' ')} />
+            <CopySecretButton secret={phrase ?? ''} label="Wörter kopieren" />
             {confirmed ? null : <BigButton label="Wörter bestätigen" onPress={() => void startConfirm()} />}
             <BigButton
               label="Fertig"
               kind="secondary"
+              onPress={() => {
+                forget();
+                setView('main');
+              }}
+            />
+          </>
+        ) : view === 'key' ? (
+          <>
+            <Text style={[passkeyStyles.lede, { color: colors.textPrimary }]}>Privater Schlüssel</Text>
+            {body(KEY_TEXT)}
+            <View style={[styles.keyBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text style={[styles.keyText, { color: colors.textPrimary }]} selectable={false} accessibilityLabel="Privater Schlüssel">
+                {privateKey ?? ''}
+              </Text>
+            </View>
+            <CopySecretButton secret={privateKey ?? ''} label="Schlüssel kopieren" />
+            <Text style={[passkeyStyles.bodySmall, { color: colors.textSecondary }]}>{KEY_HINT}</Text>
+            <BigButton
+              label="Fertig"
               onPress={() => {
                 forget();
                 setView('main');
@@ -445,6 +495,7 @@ export default function MyWordsScreen() {
             <Text style={[passkeyStyles.lede, { color: colors.textPrimary }]}>Deine 12 Wörter</Text>
             {body('Sie sind der Schlüssel zu deinem Konto und liegen nur auf diesem Handy. Zum Anzeigen brauchst du deine Gerätesperre.')}
             <BigButton label="Meine 12 Wörter anzeigen" busy={busy === 'show'} onPress={() => void show()} />
+            <BigButton label="Privaten Schlüssel anzeigen" kind="secondary" busy={busy === 'key'} onPress={() => void showKey()} />
             {confirmed ? null : (
               <BigButton label="Wörter bestätigen" kind="secondary" busy={busy === 'confirm'} onPress={() => void startConfirm()} />
             )}
@@ -487,5 +538,7 @@ export default function MyWordsScreen() {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 12 },
   flex: { flex: 1 },
+  keyBox: { borderWidth: 1, borderRadius: 16, padding: 16 },
+  keyText: { fontFamily: fontFamily.mono, fontSize: 15, lineHeight: 22 },
   input: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontFamily: fontFamily.medium, fontSize: 17 },
 });

@@ -1,6 +1,6 @@
 /**
- * The 12 recovery words, numbered 1–12 in two columns, large type. Display only: no copy button,
- * no selectable text (the words go on paper, never to the clipboard).
+ * The 12 recovery words, numbered 1–12 in two columns, large type. Display only, no selectable
+ * text; screens that allow copying add CopySecretButton (self-clearing clipboard) next to it.
  */
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';

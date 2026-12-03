@@ -265,11 +265,11 @@ export default function SettingsScreen() {
               styles.themeOptionRow,
               { borderBottomWidth: 1, borderBottomColor: colors.borderSecondary },
             ]}
-            onPress={() => router.push('/settings/reveal-key' as any)}
+            onPress={() => router.push((wordsSession ? '/settings/my-words' : '/settings/reveal-key') as any)}
           >
             <View style={styles.themeOptionTextContainer}>
               <Text style={[styles.themeOptionLabel, { color: colors.textPrimary }]}>
-                Privatschlüssel anzeigen
+                {wordsSession ? '12 Wörter & Privatschlüssel' : 'Privatschlüssel anzeigen'}
               </Text>
               <Text style={[styles.themeOptionDescription, { color: colors.textSecondary }]}>
                 Nur mit biometrischer Bestätigung sichtbar.
