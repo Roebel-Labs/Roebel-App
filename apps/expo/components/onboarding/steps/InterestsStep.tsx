@@ -86,15 +86,14 @@ export function InterestsStep({ mode, onDone, onBack, stepIndex, stepCount }: St
               onPress={() => toggle(b.id, b.locked)}
               style={[
                 styles.tile,
-                on
-                  ? { borderColor: colors.textPrimary, borderWidth: 2, backgroundColor: colors.background }
-                  : { borderColor: colors.border, borderWidth: 1, backgroundColor: colors.surface },
+                // No borders: light grey tiles; unselected ones dim their content.
+                { backgroundColor: colors.surface },
               ]}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: on, disabled: !!b.locked }}
               accessibilityLabel={b.label}
             >
-              <View style={styles.tileTop}>
+              <View style={[styles.tileTop, !on && styles.dim]}>
                 <Ionicons name={ICONS[b.id]} size={26} color={on ? colors.textPrimary : colors.textTertiary} />
                 <View
                   style={[
@@ -105,7 +104,7 @@ export function InterestsStep({ mode, onDone, onBack, stepIndex, stepCount }: St
                   {on && <Ionicons name={b.locked ? 'lock-closed' : 'checkmark'} size={13} color={colors.primaryForeground} />}
                 </View>
               </View>
-              <Text style={[styles.tileLabel, { color: on ? colors.textPrimary : colors.textSecondary }]} numberOfLines={2}>
+              <Text style={[styles.tileLabel, { color: colors.textPrimary }, !on && styles.dim]} numberOfLines={2}>
                 {b.label}
               </Text>
               <Text style={[styles.tileDesc, { color: colors.textTertiary }]} numberOfLines={2}>
@@ -125,6 +124,7 @@ const styles = StyleSheet.create({
   scroll: { flex: 1, marginTop: 16 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingBottom: 16, rowGap: 12 },
   tile: { width: '48.5%', minHeight: 132, borderRadius: 20, padding: 14 },
+  dim: { opacity: 0.45 },
   tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   check: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   tileLabel: { fontFamily: 'MonaSansSemiCondensed-Bold', fontSize: 18, lineHeight: 22, marginTop: 14 },
