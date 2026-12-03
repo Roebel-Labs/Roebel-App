@@ -273,6 +273,22 @@ export function RegionStep({
             <Ionicons name="close" size={20} color={colors.textPrimary} />
           </Pressable>
         )}
+
+        {/* Contrast pill on the map (inverted theme colours), bottom centre. */}
+        {regionMode === 'drawn' && !drawing && (
+          <View pointerEvents="box-none" style={styles.morePillWrap}>
+            <Pressable
+              onPress={() => setArmed(true)}
+              style={[styles.morePill, { backgroundColor: colors.textPrimary }]}
+              accessibilityRole="button"
+            >
+              <Ionicons name="add" size={18} color={colors.background} />
+              <Text style={[styles.moreText, { color: colors.background }]}>
+                {areas.length ? 'Weiterer Bereich' : 'Bereich zeichnen'}
+              </Text>
+            </Pressable>
+          </View>
+        )}
       </View>
 
       <View style={[styles.card, { backgroundColor: colors.background, borderColor: colors.border }]}>
@@ -309,18 +325,6 @@ export function RegionStep({
                 </Pressable>
               </View>
             ))}
-            {!drawing && (
-              <Pressable
-                onPress={() => setArmed(true)}
-                style={[styles.morePill, { borderColor: colors.border }]}
-                accessibilityRole="button"
-              >
-                <Ionicons name="add" size={16} color={colors.textPrimary} />
-                <Text style={[styles.moreText, { color: colors.textPrimary }]}>
-                  {areas.length ? 'Weiterer Bereich' : 'Bereich zeichnen'}
-                </Text>
-              </Pressable>
-            )}
           </View>
         )}
 
@@ -428,18 +432,16 @@ const styles = StyleSheet.create({
   },
   areaText: { fontFamily: 'MonaSans-SemiBold', fontSize: 15 },
   trash: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  morePillWrap: { position: 'absolute', left: 0, right: 0, bottom: 16, alignItems: 'center' },
   morePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
     gap: 6,
-    borderWidth: 1,
     borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    marginTop: 10,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
   },
-  moreText: { fontFamily: 'MonaSans-SemiBold', fontSize: 14 },
+  moreText: { fontFamily: 'MonaSans-SemiBold', fontSize: 15 },
   summary: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 14, paddingTop: 12, gap: 6 },
   summaryText: { fontFamily: 'MonaSans-Medium', fontSize: 14 },
   homeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
