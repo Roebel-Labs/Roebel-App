@@ -9,6 +9,7 @@ import { tracked } from "@/lib/ai-usage/tracked"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { EVENT_CATEGORIES } from "@/lib/chat/harness/packs/actions"
 import { createEventRequest } from "./service"
+import { ROEBEL_AGS, SEED_EVENT_LIMIT, extractNews, loadPlace, seedEvent, seedNews, usableNews, type Place } from "./seed"
 
 const FETCH_TIMEOUT_MS = 20_000
 const MAX_PAGE_CHARS = 60_000
@@ -24,6 +25,9 @@ export interface EventSource {
   url: string
   account_id: string | null
   enabled: boolean
+  /** Gemeinde (AGS) the page belongs to; Röbel pages go through event requests, others are seeded. */
+  place_ags: string
+  kind: "events" | "news"
 }
 
 /** HTML to readable text; keeps link targets and image sources the model may cite. Pure. */
@@ -70,12 +74,12 @@ const extractionSchema = z.object({
 
 export type ExtractedEvent = z.infer<typeof extractionSchema>["events"][number]
 
-async function extractEvents(source: EventSource, text: string, today: string): Promise<ExtractedEvent[]> {
+async function extractEvents(source: EventSource, placeName: string, text: string, today: string): Promise<ExtractedEvent[]> {
   const { object } = await generateObject({
     model: tracked(anthropic("claude-sonnet-5"), "event-requests.crawl"),
     schema: extractionSchema,
     maxOutputTokens: 8000,
-    prompt: `Unten steht der Text einer offiziellen Webseite aus Röbel/Müritz ("${source.name}", ${source.url}). Heute ist der ${today}.
+    prompt: `Unten steht der Text einer offiziellen Webseite aus ${placeName} ("${source.name}", ${source.url}). Heute ist der ${today}.
 
 Liste jede öffentliche Veranstaltung auf, die dort mit einem konkreten Datum ab heute angekündigt wird.
 
@@ -120,34 +124,60 @@ export async function runSource(source: EventSource): Promise<SourceRunResult> {
   const supabase = createAdminClient()
   const result: SourceRunResult = { sourceId: source.id, name: source.name, found: 0, requested: 0, published: 0, duplicates: 0 }
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())
+  const place: Place = source.place_ags === ROEBEL_AGS ? { ags: ROEBEL_AGS, name: "Röbel/Müritz" } : await loadPlace(source.place_ags)
   try {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
     let html: string
     try {
-      const res = await fetch(source.url, { headers: { "User-Agent": USER_AGENT, Accept: "text/html" }, signal: controller.signal, cache: "no-store" })
+      const res = await fetch(source.url, { headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml,application/rss+xml,application/xml;q=0.9,*/*;q=0.8" }, signal: controller.signal, cache: "no-store" })
       if (!res.ok) throw new Error(`Seite antwortet mit ${res.status}`)
       html = await res.text()
     } finally {
       clearTimeout(timer)
     }
-    const events = usableEvents(await extractEvents(source, pageToText(html), today), today)
-    result.found = events.length
-    let created = 0
-    for (const event of events) {
-      if (created >= MAX_PER_SOURCE) break
-      const outcome = await createEventRequest({
-        source: "crawl", sourceId: source.id, sourceUrl: source.url,
-        title: event.title, description: event.description, date: event.date, time: event.time,
-        location: event.location, category: event.category,
-        imageUrl: resolveUrl(event.image, source.url), websiteUrl: resolveUrl(event.link, source.url) ?? source.url,
-        organizerName: event.organizer ?? source.name, accountId: source.account_id,
-      })
-      if (outcome.outcome === "duplicate") result.duplicates++
-      else {
-        created++
-        if (outcome.outcome === "requested") result.requested++
+    const text = pageToText(html)
+    if (source.kind === "news") {
+      const items = usableNews(await extractNews(place, source.name, source.url, text, today), today)
+      result.found = items.length
+      for (const item of items) {
+        const articleUrl = resolveUrl(item.link, source.url) ?? `${source.url}#${encodeURIComponent(item.title.slice(0, 80))}`
+        const outcome = await seedNews(place, source.name, articleUrl, item, resolveUrl(item.image, source.url))
+        if (outcome === "duplicate") result.duplicates++
         else result.published++
+      }
+    } else if (place.ags !== ROEBEL_AGS) {
+      const events = usableEvents(await extractEvents(source, place.name, text, today), today)
+      result.found = events.length
+      for (const event of events.slice(0, SEED_EVENT_LIMIT)) {
+        const websiteUrl = resolveUrl(event.link, source.url)
+        const outcome = await seedEvent(place, source.name, source.url, {
+          title: event.title, date: event.date, time: event.time, location: event.location,
+          description: event.description, organizer: event.organizer, category: event.category,
+          imageUrl: resolveUrl(event.image, source.url), websiteUrl,
+        })
+        if (outcome === "duplicate") result.duplicates++
+        else result.published++
+      }
+    } else {
+      const events = usableEvents(await extractEvents(source, place.name, text, today), today)
+      result.found = events.length
+      let created = 0
+      for (const event of events) {
+        if (created >= MAX_PER_SOURCE) break
+        const outcome = await createEventRequest({
+          source: "crawl", sourceId: source.id, sourceUrl: source.url,
+          title: event.title, description: event.description, date: event.date, time: event.time,
+          location: event.location, category: event.category,
+          imageUrl: resolveUrl(event.image, source.url), websiteUrl: resolveUrl(event.link, source.url) ?? source.url,
+          organizerName: event.organizer ?? source.name, accountId: source.account_id,
+        })
+        if (outcome.outcome === "duplicate") result.duplicates++
+        else {
+          created++
+          if (outcome.outcome === "requested") result.requested++
+          else result.published++
+        }
       }
     }
   } catch (err) {
@@ -164,9 +194,14 @@ export async function runSource(source: EventSource): Promise<SourceRunResult> {
 
 export async function runAllSources(): Promise<SourceRunResult[]> {
   const supabase = createAdminClient()
-  const { data, error } = await supabase.from("event_sources").select("id, name, url, account_id, enabled").eq("enabled", true).order("created_at")
+  const { data, error } = await supabase.from("event_sources").select("id, name, url, account_id, enabled, place_ags, kind").eq("enabled", true).order("created_at")
   if (error) throw new Error(`[event-requests] sources: ${error.message}`)
+  // Parallel in small batches: each source is one page fetch plus one model call (~20-60 s),
+  // and the cron has 300 s for all of them.
+  const sources = (data ?? []) as EventSource[]
   const results: SourceRunResult[] = []
-  for (const source of (data ?? []) as EventSource[]) results.push(await runSource(source))
+  for (let i = 0; i < sources.length; i += 4) {
+    results.push(...await Promise.all(sources.slice(i, i + 4).map(runSource)))
+  }
   return results
 }
