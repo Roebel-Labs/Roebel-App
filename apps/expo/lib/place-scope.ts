@@ -2,24 +2,24 @@
  * Place scope (Ortis multi-tenancy): which Gemeinden' content the app shows right now.
  *
  * Every local row carries `place_ags` (migration 20261203b_place_tenancy, default Röbel).
- * The scope is derived from the place prefs:
+ * The scope comes only from the place prefs the user sets in the onboarding and in
+ * Profil → Mein Ort & Interessen (one app-wide store, `usePlacePrefs`):
  *   - no Heimatort chosen (existing Röbel users)  → Röbel only, exactly like before
  *   - Heimatort + "Mein Gebiet" (radius or drawn)  → Heimatort + every Gemeinde whose centre lies
- *     inside the area + any extra followed places
- * The switcher narrows it to one place (or "Mein Gebiet" = all of them).
+ *     inside the area
+ * Feed, Erkunden, events and news all read this same scope; there is no separate per-screen
+ * place picker.
  *
  * Until the tenancy migration is live (`places` table readable) no filter is applied, so the
  * preview build keeps working against the un-migrated database.
  */
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { supabase } from '@/lib/supabase';
 import { ROEBEL_AGS, getPlacePrefsSnapshot, usePlacePrefs, type PlacePrefs, type Ring } from '@/lib/place-prefs';
 import { loadGemeinden, gemeindeByAgs } from '@/lib/gemeinden';
 
 /** Hard cap on Gemeinden per query (a 100 km radius near a city holds several hundred). */
 const MAX_SCOPE_AGS = 150;
-const ACTIVE_KEY = 'place.scope.active.v1';
 
 export type PlaceStatus = 'live' | 'seeding' | 'placeholder';
 
@@ -28,8 +28,8 @@ export interface ScopePlace {
   name: string;
   /** Registry status; Gemeinden without a `places` row count as placeholder. */
   status: PlaceStatus;
-  /** Heimatort / in the area / followed extra place. */
-  role: 'home' | 'area' | 'extra';
+  /** Heimatort / in the area. */
+  role: 'home' | 'area';
 }
 
 // ── Geometry (pure) ────────────────────────────────────────────────────────────
@@ -96,36 +96,23 @@ let registry: Map<string, { name: string; status: PlaceStatus }> | null = null;
 let tenancyEnabled: boolean | null = null;
 let probe: Promise<void> | null = null;
 
-// ── Active selection store ─────────────────────────────────────────────────────
+// ── Change notification (registry probe) ───────────────────────────────────────
 
-/** 'all' = whole area; otherwise one AGS. */
-let active: string = 'all';
-let activeHydrated = false;
 const listeners = new Set<() => void>();
-const notify = () => listeners.forEach((l) => l());
 const subscribe = (l: () => void) => {
   listeners.add(l);
-  return () => listeners.delete(l);
+  return () => {
+    listeners.delete(l);
+  };
 };
 let version = 0;
 const getVersion = () => version;
 const bump = () => {
   version++;
-  notify();
+  listeners.forEach((l) => l());
 };
 
 function ensureLoaded(): void {
-  if (!activeHydrated) {
-    activeHydrated = true;
-    AsyncStorage.getItem(ACTIVE_KEY)
-      .then((v) => {
-        if (v && v !== active) {
-          active = v;
-          bump();
-        }
-      })
-      .catch(() => {});
-  }
   if (!probe) {
     probe = (async () => {
       try {
@@ -142,16 +129,6 @@ function ensureLoaded(): void {
   }
 }
 
-export async function setActivePlace(ags: string): Promise<void> {
-  active = ags;
-  bump();
-  try {
-    await AsyncStorage.setItem(ACTIVE_KEY, ags);
-  } catch {
-    // session-only selection
-  }
-}
-
 // ── Hook ────────────────────────────────────────────────────────────────────────
 
 export interface PlaceScope {
@@ -159,19 +136,16 @@ export interface PlaceScope {
   enabled: boolean;
   /** AGS to filter on (`.in('place_ags', ags)`). */
   ags: string[];
-  /** Every place the switcher offers (home, followed extras, then area places that have data). */
+  /** Heimatort, then area places that have data. */
   places: ScopePlace[];
-  /** 'all' or one AGS. */
-  active: string;
-  setActive: (ags: string) => void;
-  /** "Röbel/Müritz", "Mein Gebiet" … */
+  /** Heimatort name, e.g. "Röbel/Müritz". */
   label: string;
   includesRoebel: boolean;
   /** The scope is exactly Röbel — the legacy queries/RPCs are already correct. */
   isRoebelOnly: boolean;
   /** Stable string for React Query keys / effect deps. */
   key: string;
-  /** Status of the single selected place (or the best one in the area). */
+  /** Best status in the scope (live > seeding > placeholder). */
   status: PlaceStatus;
 }
 
@@ -183,51 +157,37 @@ export function usePlaceScope(): PlaceScope {
     ensureLoaded();
   }, []);
 
-  const area = useMemo(() => (ready ? areaAgs(prefs) : [ROEBEL_AGS]), [ready, prefs]);
-  const extras = useMemo(() => prefs.extraPlaces ?? [], [prefs.extraPlaces]);
-  const all = useMemo(() => Array.from(new Set([...area, ...extras])), [area, extras]);
+  const ags = useMemo(() => (ready ? areaAgs(prefs) : [ROEBEL_AGS]), [ready, prefs]);
 
   const places = useMemo<ScopePlace[]>(() => {
-    const info = (ags: string, role: ScopePlace['role']): ScopePlace => {
-      const reg = registry?.get(ags);
-      const name = reg?.name ?? gemeindeByAgs(ags)?.name ?? ags;
-      return { ags, name, status: reg?.status ?? 'placeholder', role };
+    const info = (a: string, role: ScopePlace['role']): ScopePlace => {
+      const reg = registry?.get(a);
+      const name = reg?.name ?? gemeindeByAgs(a)?.name ?? a;
+      return { ags: a, name, status: reg?.status ?? 'placeholder', role };
     };
-    const home = all[0];
-    const list: ScopePlace[] = [info(home, 'home')];
-    for (const ags of extras) if (ags !== home) list.push(info(ags, 'extra'));
+    const list: ScopePlace[] = [info(ags[0], 'home')];
     // Area places only when they actually have content (live/seeding) — a 30 km radius holds
     // dozens of villages that would just say "noch nichts hier".
-    for (const ags of area.slice(1)) {
-      const reg = registry?.get(ags);
-      if (reg && reg.status !== 'placeholder' && !list.some((p) => p.ags === ags)) list.push(info(ags, 'area'));
+    for (const a of ags.slice(1)) {
+      const reg = registry?.get(a);
+      if (reg && reg.status !== 'placeholder') list.push(info(a, 'area'));
     }
     return list;
     // registry changes bump `version`, which re-renders; include it via the store subscription
-  }, [all, area, extras, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ags, version]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const selected = active !== 'all' && all.includes(active) ? active : 'all';
-  const ags = selected === 'all' ? all : [selected];
   const enabled = tenancyEnabled === true;
-  const selectedPlace = places.find((p) => p.ags === selected);
-  const status: PlaceStatus =
-    selected !== 'all'
-      ? selectedPlace?.status ?? 'placeholder'
-      : places.some((p) => p.status === 'live')
-        ? 'live'
-        : places.some((p) => p.status === 'seeding')
-          ? 'seeding'
-          : 'placeholder';
-
-  const setActive = useCallback((a: string) => void setActivePlace(a), []);
+  const status: PlaceStatus = places.some((p) => p.status === 'live')
+    ? 'live'
+    : places.some((p) => p.status === 'seeding')
+      ? 'seeding'
+      : 'placeholder';
 
   return {
     enabled,
     ags,
     places,
-    active: selected,
-    setActive,
-    label: selected === 'all' ? (all.length > 1 ? 'Mein Gebiet' : places[0]?.name ?? 'Mein Ort') : selectedPlace?.name ?? 'Mein Ort',
+    label: places[0]?.name ?? 'Mein Ort',
     includesRoebel: ags.includes(ROEBEL_AGS),
     isRoebelOnly: ags.length === 1 && ags[0] === ROEBEL_AGS,
     key: `${enabled ? 1 : 0}:${ags.join(',')}`,
@@ -257,14 +217,14 @@ export function newsStatuses(scope: Pick<PlaceScope, 'enabled'>): string[] {
 }
 
 /**
- * place_ags for content created now: the place picked in the switcher, else the Heimatort.
+ * place_ags for content created now: the Heimatort from the place settings.
  * undefined → leave it to the column default (Röbel): tenancy not live or no Heimatort chosen.
  */
 export function contentPlaceAgs(): string | undefined {
   if (tenancyEnabled !== true) return undefined;
   const prefs = getPlacePrefsSnapshot();
   if (!prefs.homeAgs) return undefined;
-  return active !== 'all' ? active : prefs.homeAgs;
+  return prefs.homeAgs;
 }
 
 /**
@@ -272,7 +232,5 @@ export function contentPlaceAgs(): string | undefined {
  * read from the current stores.
  */
 export function currentScopeSnapshot(prefs: PlacePrefs): Pick<PlaceScope, 'enabled' | 'ags'> {
-  const all = Array.from(new Set([...areaAgs(prefs), ...(prefs.extraPlaces ?? [])]));
-  const ags = active !== 'all' && all.includes(active) ? [active] : all;
-  return { enabled: tenancyEnabled === true, ags };
+  return { enabled: tenancyEnabled === true, ags: areaAgs(prefs) };
 }

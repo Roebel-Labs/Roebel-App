@@ -10,7 +10,6 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePlaceScope, withPlace, eventStatuses, newsStatuses, type PlaceScope } from '@/lib/place-scope';
-import { PlaceSwitcher } from '@/components/place/PlaceSwitcher';
 import { PlacePlaceholder } from '@/components/place/PlacePlaceholder';
 import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
@@ -462,8 +461,6 @@ export default function ExploreScreen() {
         }
       >
         <ChristmasGarland />
-        {/* Ort wählen (Ortis): Heimatort, Gebiet, gefolgte Orte */}
-        <PlaceSwitcher style={styles.placeSwitcher} />
         {/* Search bar */}
         <ExploreSearchBar onPress={() => setShowSearchModal(true)} />
 
@@ -561,11 +558,6 @@ const styles = StyleSheet.create({
   },
   glassBody: {
     flex: 1,
-  },
-  placeSwitcher: {
-    marginHorizontal: 16,
-    marginTop: 4,
-    marginBottom: 8,
   },
   hero: {
     paddingTop: 4,

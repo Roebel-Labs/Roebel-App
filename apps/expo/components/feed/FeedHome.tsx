@@ -1,4 +1,3 @@
-import { PlaceSwitcher } from '@/components/place/PlaceSwitcher';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { HorizontalRailLockProvider } from './HorizontalRailLock';
 import {
@@ -638,12 +637,7 @@ export default function FeedHome() {
             walletAddress={walletAddress}
             onCompose={handleCompose}
             onMore={handleMore}
-            listHeader={
-              <View>
-                <PlaceSwitcher style={styles.placeSwitcher} />
-                <HomeStoryBar />
-              </View>
-            }
+            listHeader={<HomeStoryBar />}
             showProposalHero={canSeeProposals}
             onOpenUmfragen={
               canAccessCityTabs
@@ -792,11 +786,6 @@ export default function FeedHome() {
 }
 
 const styles = StyleSheet.create({
-  placeSwitcher: {
-    marginHorizontal: 16,
-    marginTop: 8,
-    marginBottom: 4,
-  },
   container: {
     flex: 1,
   },
