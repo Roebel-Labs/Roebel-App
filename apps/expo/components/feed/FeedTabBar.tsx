@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -8,25 +8,32 @@ import Animated, {
 import { useTheme } from '@/context/ThemeContext';
 import type { FeedType } from '@/lib/types/feed';
 
+/** Feed post types plus the data-only "Röbel in Zahlen" page (no posts, so not a FeedType). */
+export type FeedTabKey = FeedType | 'zahlen';
+
 type Props = {
-  activeTab: FeedType;
-  onTabChange: (tab: FeedType) => void;
+  activeTab: FeedTabKey;
+  onTabChange: (tab: FeedTabKey) => void;
   scrollProgress?: SharedValue<number>;
   /** Per-tab "new content" flag — renders a primary dot on inactive tabs. */
-  unread?: Partial<Record<FeedType, boolean>>;
+  unread?: Partial<Record<FeedTabKey, boolean>>;
 };
 
-const TABS: { key: FeedType; label: string }[] = [
+export const FEED_TABS: { key: FeedTabKey; label: string }[] = [
   { key: 'main', label: 'Für Alle' },
   { key: 'rathaus', label: 'Umfragen' },
   { key: 'app', label: 'App' },
+  { key: 'zahlen', label: 'Röbel in Zahlen' },
 ];
+const TABS = FEED_TABS;
 
 type Layout = { x: number; width: number };
 
 export default function FeedTabBar({ activeTab, onTabChange, scrollProgress, unread }: Props) {
   const { colors } = useTheme();
   const [layouts, setLayouts] = useState<Record<number, Layout>>({});
+  const scrollRef = useRef<ScrollView>(null);
+  const [barWidth, setBarWidth] = useState(0);
 
   const handleLayout = (index: number) => (e: { nativeEvent: { layout: Layout } }) => {
     const { x, width } = e.nativeEvent.layout;
@@ -65,8 +72,27 @@ export default function FeedTabBar({ activeTab, onTabChange, scrollProgress, unr
     };
   });
 
+  // When the tabs are wider than the screen the bar scrolls: keep the active tab in view.
+  const activeIndex = TABS.findIndex((t) => t.key === activeTab);
+  const activeLayout = layouts[activeIndex];
+  useEffect(() => {
+    if (!activeLayout || barWidth <= 0) return;
+    const x = Math.max(0, activeLayout.x + activeLayout.width / 2 - barWidth / 2);
+    scrollRef.current?.scrollTo({ x, animated: true });
+  }, [activeLayout, barWidth]);
+
   return (
-    <View style={[styles.container, { borderBottomColor: colors.border }]}>
+    <View
+      style={[styles.container, { borderBottomColor: colors.border }]}
+      onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
+    >
+      <ScrollView
+        ref={scrollRef}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        bounces={false}
+        contentContainerStyle={styles.scrollContent}
+      >
       {TABS.map((tab, i) => {
         const isActive = tab.key === activeTab;
         const showDot = !isActive && !!unread?.[tab.key];
@@ -98,19 +124,25 @@ export default function FeedTabBar({ activeTab, onTabChange, scrollProgress, unr
         pointerEvents="none"
         style={[styles.underline, { backgroundColor: colors.primary }, underlineStyle]}
       />
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  // flexGrow + center: tabs sit centred while they fit, and scroll once they are wider.
+  scrollContent: {
+    flexGrow: 1,
     flexDirection: 'row',
     justifyContent: 'center',
-    borderBottomWidth: StyleSheet.hairlineWidth,
     position: 'relative',
+    paddingHorizontal: 4,
   },
   tab: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingVertical: 12,
   },
   labelWrap: {
