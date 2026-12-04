@@ -37,7 +37,8 @@ import { useNavBarStyle } from '@/lib/nav-bar-style';
 import GlassSurface, { GlassBackdrop, GlassProvider } from '@/components/GlassSurface';
 import ScreenTransition from '@/components/skeleton/ScreenTransition';
 import { FeedEntrySkeleton } from '@/components/skeleton/EntrySkeletons';
-import FeedTabBar from './FeedTabBar';
+import FeedTabBar, { type FeedTabKey } from './FeedTabBar';
+import TownStatsPage from './TownStatsPage';
 import FeedList, { type FeedListHandle } from './FeedList';
 import PostComposer from './PostComposer';
 import PostOptionsDrawer from './PostOptionsDrawer';
@@ -67,7 +68,7 @@ const HANDWRITTEN_DARK = require('@/assets/handwritten/dark-mode.png');
 // active surface even if either asset gets re-exported with a slightly
 // different alpha/anti-alias ramp.
 
-const TAB_ORDER: FeedType[] = ['main', 'rathaus', 'app'];
+const TAB_ORDER: FeedTabKey[] = ['main', 'rathaus', 'app', 'zahlen'];
 
 // Detect whether the native PagerView module is baked into the current
 // binary. An EAS Update can ship JS that imports a new native module into
@@ -135,7 +136,7 @@ const NativePager = PagerViewModule
           initialPage={initialPage}
           onPageScroll={handleScroll}
           onPageSelected={handleSelected}
-          offscreenPageLimit={2}
+          offscreenPageLimit={3}
           scrollEnabled={scrollEnabled}
           overdrag
         >
@@ -266,7 +267,7 @@ export default function FeedHome() {
   });
 
 
-  const [activeTab, setActiveTab] = useState<FeedType>('main');
+  const [activeTab, setActiveTab] = useState<FeedTabKey>('main');
   const [reportDrawerVisible, setReportDrawerVisible] = useState(false);
   const [reportingPostId, setReportingPostId] = useState<string | null>(null);
   const [optionsDrawerVisible, setOptionsDrawerVisible] = useState(false);
@@ -365,7 +366,8 @@ export default function FeedHome() {
     app: isUnseen(newestByTab.app, lastSeen.app),
   };
 
-  const effectiveTab: FeedType = canAccessCityTabs ? activeTab : 'main';
+  // Post feed type for composing: "Röbel in Zahlen" has no posts, so it composes into 'main'.
+  const effectiveTab: FeedType = canAccessCityTabs && activeTab !== 'zahlen' ? activeTab : 'main';
 
   // Mark the active tab as seen (clears its dot) while the user is viewing it,
   // and keep it clear as new items stream in.
@@ -374,7 +376,7 @@ export default function FeedHome() {
     if (activeTab === 'rathaus' || activeTab === 'app') markSeen(activeTab);
   }, [activeTab, screenFocused, newestByTab.rathaus, newestByTab.app, markSeen]);
 
-  const handleTabChange = (tab: FeedType) => {
+  const handleTabChange = (tab: FeedTabKey) => {
     const idx = TAB_ORDER.indexOf(tab);
     if (idx === -1) return;
     // A tab switch from deep in a scrolled feed (e.g. the Bürgerrat card)
@@ -644,7 +646,7 @@ export default function FeedHome() {
                 ? () => handleTabChange('rathaus')
                 : () => router.push('/forum/buergerrat' as any)
             }
-            active={screenFocused && effectiveTab === 'main'}
+            active={screenFocused && activeTab === 'main'}
             {...feedListProps}
           />
         </View>
@@ -684,6 +686,16 @@ export default function FeedHome() {
             {...feedListProps}
           />
         </View>
+        <View key="zahlen" style={[styles.page, { width: screenWidth }]} collapsable={false}>
+          <TownStatsPage
+            active={screenFocused && activeTab === 'zahlen'}
+            topPadding={headerHeight}
+            bottomPadding={bottomPadding}
+            headerTranslateY={headerTranslateY}
+            headerHeight={headerHeight}
+            chromeHidden={chromeHidden}
+          />
+        </View>
       </Pager>
       </HorizontalRailLockProvider>
       </GlassBackdrop>
@@ -701,7 +713,7 @@ export default function FeedHome() {
         <GlassSurface androidExperimentalBlur />
       </View>
 
-      {walletAddress && (
+      {walletAddress && activeTab !== 'zahlen' && (
         <FeedFAB
           onPress={effectiveTab === 'rathaus' ? () => router.push('/forum/new' as any) : handleCompose}
           label={effectiveTab === 'rathaus' ? 'Thema starten' : undefined}
