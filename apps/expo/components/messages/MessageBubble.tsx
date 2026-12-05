@@ -59,12 +59,16 @@ function tryParseListingInquiry(content: string): ListingInquiry | null {
 }
 
 /** Booking card ({ type: 'booking' }) and a seller's automatic answer ({ type: 'auto_reply', text }). */
-function tryParseBooking(content: string): { booking?: BookingMessage; autoReply?: string } | null {
+function tryParseBooking(content: string): { booking?: BookingMessage; autoReply?: string; agent?: { id: string; name: string } } | null {
   if (!content.trimStart().startsWith('{')) return null;
   try {
     const parsed = JSON.parse(content);
     if (parsed?.type === 'booking' && parsed.startTime && parsed.title) return { booking: parsed as BookingMessage };
     if (parsed?.type === 'auto_reply' && typeof parsed.text === 'string') return { autoReply: parsed.text };
+    // AI agent of an auto-created organiser profile (Ortis): labelled with its own name, never as the organiser.
+    if (parsed?.type === 'agent_reply' && typeof parsed.text === 'string') {
+      return { autoReply: parsed.text, agent: { id: String(parsed.agent ?? 'stine'), name: String(parsed.agentName ?? 'Stine') } };
+    }
   } catch {
     // regular text
   }
@@ -129,11 +133,17 @@ export default function MessageBubble({
           </>
         ) : bookingData?.autoReply ? (
           <>
+            {bookingData.agent ? (
+              <View style={styles.agentHeader}>
+                <Image source={{ uri: `https://www.roebel.app/agents/${bookingData.agent.id}/card.png` }} style={styles.agentAvatar} contentFit="contain" />
+                <Text style={[styles.agentName, { color: t.textSecondary }]}>{bookingData.agent.name}</Text>
+              </View>
+            ) : null}
             <View style={[styles.bubble, isOwn ? [styles.bubbleOwn, { backgroundColor: ownBg }] : [styles.bubbleOther, { backgroundColor: t.bubbleBot }]]}>
               <Text style={[styles.text, { color: isOwn ? ownText : t.bubbleBotText }]}>{bookingData.autoReply}</Text>
             </View>
             <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeOther, { color: t.textTertiary }]}>
-              {timeLabel} · Automatische Antwort
+              {timeLabel} · {bookingData.agent ? 'KI-Antwort für dieses Profil' : 'Automatische Antwort'}
             </Text>
           </>
         ) : listingData ? (
@@ -218,6 +228,20 @@ export default function MessageBubble({
 }
 
 const styles = StyleSheet.create({
+  agentHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 4,
+  },
+  agentAvatar: {
+    width: 22,
+    height: 22,
+  },
+  agentName: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
   row: {
     flexDirection: 'row',
     marginVertical: 3,

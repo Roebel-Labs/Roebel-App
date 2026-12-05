@@ -46,6 +46,7 @@ import {
 import { CONTENT_TYPE_READ_RECEIPT } from '@/lib/xmtp/codecs';
 import { notifyDmPush, pushBodyForMessage } from '@/lib/xmtp/push';
 import type { OrgSubType } from '@/lib/types';
+import { requestAgentReply } from '@/lib/organiser-profiles';
 
 export type PeerAccount = {
   id: string;
@@ -61,6 +62,8 @@ export type PeerAccount = {
   xmtpRegisteredAt: string | null;
   /** Extern shadow contact (wallet-only peer without a Röbel user). */
   isExtern: boolean;
+  /** Auto-created organiser profile run by an AI agent (Ortis); its agent answers messages. */
+  isUnclaimed: boolean;
 };
 
 export type ConversationRail = 'supabase' | 'xmtp';
@@ -156,7 +159,7 @@ export function useConversation(conversationId: string) {
         const { data: acc } = await supabase
           .from('accounts' as any)
           .select(
-            'id, account_type, sub_type, name, avatar_url, is_verified, is_extern, account_owners(wallet_address, users:wallet_address(username, profile_picture_url, equipped_frame_asset_url, xmtp_registered_at))'
+            'id, account_type, sub_type, name, avatar_url, is_verified, is_extern, claim_status, account_owners(wallet_address, users:wallet_address(username, profile_picture_url, equipped_frame_asset_url, xmtp_registered_at))'
           )
           .eq('id', peerId)
           .single();
@@ -188,6 +191,7 @@ export function useConversation(conversationId: string) {
             : null,
           xmtpRegisteredAt: isPersonal ? ownerUser?.xmtp_registered_at ?? null : null,
           isExtern: row.is_extern === true,
+          isUnclaimed: row.claim_status === 'unclaimed',
         });
       } catch (err) {
         console.error('Failed to hydrate peer:', err);
@@ -433,6 +437,8 @@ export function useConversation(conversationId: string) {
         } else {
           // Supabase rail: realtime delivers it, the DB trigger sends the push.
           await sendMsg(conversationId, myAccountId, text.trim(), stickerRewardId);
+          // Auto-created organiser profile: its AI agent answers (realtime delivers the reply).
+          if (peerAccount?.isUnclaimed && text.trim()) requestAgentReply(conversationId, peerAccount.id);
         }
         return true;
       } catch (err) {
@@ -442,7 +448,7 @@ export function useConversation(conversationId: string) {
         setIsSending(false);
       }
     },
-    [conversationId, myAccountId, rail, refreshXmtpThread, firePush]
+    [conversationId, myAccountId, rail, refreshXmtpThread, firePush, peerAccount]
   );
 
   // Münzen can be sent between two personal accounts on either rail.

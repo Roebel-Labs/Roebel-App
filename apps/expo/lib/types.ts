@@ -525,6 +525,11 @@ export type Account = {
   bio: string | null;
   avatar_url: string | null;
   cover_url: string | null;
+  /** Ortis: 'unclaimed' = auto-created from crawled events, run by an AI agent until the organiser claims it. */
+  claim_status?: 'claimed' | 'unclaimed';
+  /** Agent character id (stine, klaas, …) for unclaimed profiles. */
+  agent_character?: string | null;
+  website_url?: string | null;
   is_verified: boolean;
   slug: string | null;
   is_extern: boolean;

@@ -38,7 +38,10 @@ export type CredentialAction =
   | 'design_orgs' | 'design_drafts_list' | 'design_draft_get' | 'design_draft_save' | 'design_draft_delete'
   | 'design_test_send' | 'design_publish' | 'design_assets_list' | 'design_asset_upload'
   | 'design_ai_background' | 'design_ai_sticker';
-export type SignedAction = TicketAction | VorhabenAction | SponsoringAction | LiveAction | MiniAppAction | CredentialAction | BookingAction;
+/** Ortis organiser profiles (apps/web/src/lib/signed-request/message.ts); signed under ORGANISER_SCOPE. */
+export const ORGANISER_SCOPE = 'roebel-organiser-v1';
+export type OrganiserAction = 'claim_info' | 'claim_start';
+export type SignedAction = TicketAction | VorhabenAction | SponsoringAction | LiveAction | MiniAppAction | CredentialAction | BookingAction | OrganiserAction;
 
 export interface SigningAccount {
   address: string;

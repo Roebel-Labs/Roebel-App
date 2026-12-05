@@ -77,6 +77,9 @@ import {
 } from '@/lib/types';
 import type { PostRecord } from '@/lib/types/feed';
 import { trackEvent } from '@/lib/analytics/track';
+import UnclaimedOrganiserCard from '@/components/organiser/UnclaimedOrganiserCard';
+import { eventImagesOf, isUnclaimed } from '@/lib/organiser-profiles';
+import { findOrCreateConversation } from '@/lib/supabase-messages';
 
 /** Wallets left out of the public member list (they keep their role). */
 const HIDDEN_MEMBER_WALLETS = new Set(['0xc49de63ccfee46c6c5c3e393293f66779799fb28']);
@@ -139,6 +142,7 @@ function PublicAccountScreenInner() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useTheme();
   const { switchAccount, activeAccount: viewerAccount } = useAccount();
+  const [organiserImages, setOrganiserImages] = useState<string[]>([]);
   useEffect(() => {
     // Own active account doesn't count as a profile view.
     if (id && id !== viewerAccount?.id) trackEvent({ objectType: 'profile', objectId: String(id), metric: 'view', surface: 'profile' });
@@ -149,6 +153,11 @@ function PublicAccountScreenInner() {
   const insets = useSafeAreaInsets();
 
   const [account, setAccount] = useState<Account | null>(null);
+  const unclaimedId = account?.claim_status === 'unclaimed' && !account.cover_url ? account.id : null;
+  useEffect(() => {
+    if (!unclaimedId) return;
+    eventImagesOf(unclaimedId).then(setOrganiserImages).catch(() => {});
+  }, [unclaimedId]);
   const [members, setMembers] = useState<MemberWithProfile[]>([]);
   const [loading, setLoading] = useState(true);
   // Track only the user-selected tab. The displayed tab is derived from
@@ -436,11 +445,22 @@ function PublicAccountScreenInner() {
     Number.isFinite(orgLocation.lon);
 
   const address = formatAddress(orgLocation?.address ?? account.address);
+  // Auto-created organiser profiles have no cover: their own event images form the banner.
   const heroImages = [
     ...new Set(
-      [account.cover_url, ...sheet.photos.map((p) => p.url)].filter((u): u is string => !!u)
+      [account.cover_url, ...sheet.photos.map((p) => p.url), ...(account.cover_url ? [] : organiserImages)].filter(
+        (u): u is string => !!u
+      )
     ),
   ];
+  const messageUnclaimed = async () => {
+    if (!viewerAccount?.id) {
+      router.push('/login');
+      return;
+    }
+    const convo = await findOrCreateConversation(viewerAccount.id, account.id);
+    if (convo) router.push({ pathname: '/messages/[conversationId]', params: { conversationId: convo.id } } as any);
+  };
   const heroRating = sheet.ratingSummary ?? ratingSummary;
   const liked = sheet.mySave != null;
   const toggleLike = () => {
@@ -1019,6 +1039,14 @@ function PublicAccountScreenInner() {
         {/* Extern status, bio and thumbs vote under the identity header */}
         <View style={styles.identityBlock}>
           {followRow}
+          {isUnclaimed(account) && (
+            <UnclaimedOrganiserCard
+              accountId={account.id}
+              accountName={account.name}
+              agentCharacter={account.agent_character}
+              onMessage={messageUnclaimed}
+            />
+          )}
           {showExternBadge && (
             <View style={styles.pillRow}>
               <View style={[styles.subTypePill, { backgroundColor: colors.surfaceSecondary }]}>
