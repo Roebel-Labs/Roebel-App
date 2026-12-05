@@ -16,7 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { fetchExploreDeals } from '@/lib/supabase-deals';
 import { fetchExploreListings } from '@/lib/supabase-marketplace';
 import { fetchLiveMiniApps } from '@/lib/miniapps';
-import { partitionExploreEvents, selectHeroEvents } from '@/lib/explore-events';
+import { partitionExploreEvents, rankHighlights } from '@/lib/explore-events';
 import { useAfterInteractions } from '@/hooks/useAfterInteractions';
 import { fontFamily } from '@/constants/theme';
 import {
@@ -68,7 +68,7 @@ import ScreenTransition from '@/components/skeleton/ScreenTransition';
 import { ExploreEntrySkeleton, RailSectionSkeleton } from '@/components/skeleton/EntrySkeletons';
 
 const EVENT_CARD_COLUMNS =
-  'id, title, date, time, location, formatted_address, address_components, image_url, is_popular, is_cancelled, organizer_name, ticket_price';
+  'id, title, date, time, location, formatted_address, address_components, image_url, is_popular, is_cancelled, organizer_name, ticket_price, place_ags';
 
 // Stable (module-level) empty-array fallbacks: `data ?? []` would mint a new
 // array identity every render, which defeats the useMemo below.
@@ -112,6 +112,15 @@ async function fetchExplorePopularEvents(scope: Scope) {
     .order('time', { ascending: true, nullsFirst: true })
     .limit(5);
   return (data ?? []) as EventRecord[];
+}
+
+/** event_id → number of people interested, for the highlight ranking. */
+async function fetchInterestCounts(eventIds: string[]): Promise<Record<string, number>> {
+  if (eventIds.length === 0) return {};
+  const { data } = await supabase.from('event_interests').select('event_id').in('event_id', eventIds);
+  const counts: Record<string, number> = {};
+  for (const row of (data ?? []) as Array<{ event_id: string }>) counts[row.event_id] = (counts[row.event_id] ?? 0) + 1;
+  return counts;
 }
 
 async function fetchExploreNews(scope: Scope) {
@@ -316,7 +325,19 @@ export default function ExploreScreen() {
   // `popularEvents` are referentially stable across renders (EMPTY_EVENTS
   // fallback, unchanged query data), so these only recompute when the
   // underlying query data actually changes.
-  const heroEvents = useMemo(() => selectHeroEvents(popularEvents), [popularEvents]);
+  // Highlights: ranked by interest, ties random per app session (lib/explore-events.ts).
+  const [highlightSeed] = useState(() => Math.random());
+  const highlightPool = useMemo(() => [...popularEvents, ...events], [popularEvents, events]);
+  const highlightIds = useMemo(() => highlightPool.map((e) => e.id).sort(), [highlightPool]);
+  const interestQuery = useQuery({
+    queryKey: ['explore', 'interest-counts', highlightIds.join(',')],
+    queryFn: () => fetchInterestCounts(highlightIds),
+    enabled: highlightIds.length > 0,
+  });
+  const heroEvents = useMemo(
+    () => rankHighlights(highlightPool, interestQuery.data ?? {}, highlightSeed),
+    [highlightPool, interestQuery.data, highlightSeed]
+  );
   const eventBuckets = useMemo(() => partitionExploreEvents(events), [events]);
 
   // Progressive first paint keeps working with any order: the first
