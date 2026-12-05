@@ -4,7 +4,8 @@
 //    it publishes (Impressum/Kontakt) — the address a claim link may later be sent to.
 // Legally safe (Max 2026-12-05): facts and links only; the logo is hot-linked from the organiser's own site.
 import "server-only";
-import { generateText } from "ai";
+import { generateText, Output } from "ai";
+import { z } from "zod";
 import { anthropic } from "@ai-sdk/anthropic";
 import { tracked } from "@/lib/ai-usage/tracked";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -115,24 +116,45 @@ async function imageOk(url: string): Promise<boolean> {
   }
 }
 
-/** The organiser's own website via web search; aggregators never count. */
-async function findWebsite(name: string, placeName: string): Promise<string | null> {
-  const { text } = await generateText({
-    model: tracked(anthropic("claude-haiku-4-5"), "organisers.website"),
-    tools: { web_search: anthropic.tools.webSearch_20250305({ maxUses: 2 }) },
-    maxOutputTokens: 400,
-    prompt: `Finde die offizielle eigene Website von "${name}" (Veranstalter in oder bei ${placeName}, Deutschland).
-Keine Ticketportale, keine Veranstaltungskalender anderer, keine sozialen Netzwerke, keine Wikipedia.
-Antworte NUR mit der Start-URL (https://…) oder dem Wort KEINE.`,
+const siteSchema = z.object({
+  url: z.string().nullable().describe("Start-URL der eigenen Website oder null"),
+  local: z.boolean().describe("true, wenn die Seite zu genau diesem Verein/Veranstalter vor Ort gehört (nicht nur ein Dachverband)"),
+});
+
+/**
+ * The organiser's own website via web search. Clues: the place and where/what its events are. Aggregators never
+ * count, and an umbrella organisation's national site does not count for a local branch.
+ */
+async function findWebsite(name: string, placeName: string, clues: string[]): Promise<string | null> {
+  const { output } = await generateText({
+    model: tracked(anthropic("claude-sonnet-5"), "organisers.website"),
+    tools: { web_search: anthropic.tools.webSearch_20250305({ maxUses: 4 }) },
+    output: Output.object({ schema: siteSchema }),
+    maxOutputTokens: 1500,
+    prompt: `Finde die offizielle eigene Website des Veranstalters „${name}“ aus ${placeName} (Deutschland).
+Hinweise aus seinen Veranstaltungen: ${clues.join(" | ") || "keine"}
+
+REGELN:
+- Gesucht ist die Seite genau dieses Veranstalters vor Ort. Suche ruhig mit kürzeren Namen (z. B. „Theater Neubrandenburg“ statt des langen Namens) oder mit dem Veranstaltungsort.
+- Gehört er zu einem Dachverband (Volkssolidarität, AWO, NABU, DRK, Feuerwehr …), zählt nur die Seite des Ortsvereins/der Ortsgruppe. Gibt es nur die bundesweite Seite: url = null.
+- Keine Ticketportale, keine Veranstaltungskalender anderer, keine sozialen Netzwerke, keine Wikipedia, keine Branchenbücher.
+- Nichts raten: Findest du sie nicht sicher, url = null.`,
   });
-  const url = /https?:\/\/[^\s"'<>)]+/i.exec(text)?.[0];
-  if (!url) return null;
+  if (!output?.url || !output.local) return null;
   try {
-    const u = new URL(url);
+    const u = new URL(output.url);
     return isAggregatorHost(u.hostname) ? null : `${u.protocol}//${u.host}/`;
   } catch {
     return null;
   }
+}
+
+/** The homepage must name the organiser or the place, else the search picked something unrelated. Pure-ish. */
+function pageMatches(html: string, name: string, placeName: string): boolean {
+  const text = organiserKey(html.replace(/<[^>]+>/g, " ").slice(0, 400_000));
+  const words = organiserKey(name).split(" ").filter((w) => w.length >= 5);
+  const placeWord = organiserKey(placeName).split(" ")[0];
+  return (placeWord.length >= 4 && text.includes(placeWord)) || words.some((w) => text.includes(w));
 }
 
 export interface EnrichRun {
@@ -167,8 +189,19 @@ export async function enrichOrganisers(opts: { deadlineMs: number; limit?: numbe
     run.checked++;
     const update: Record<string, unknown> = { enriched_at: new Date().toISOString() };
     try {
-      const site = await findWebsite(acc.name, placeName.get(acc.place_ags) ?? acc.place_ags);
-      const home = site ? await fetchHtml(site) : null;
+      const place = placeName.get(acc.place_ags) ?? acc.place_ags;
+      const { data: evs } = await admin
+        .from("events")
+        .select("title, location")
+        .eq("account_id", acc.id)
+        .order("date", { ascending: true })
+        .limit(4);
+      const clues = [...new Set(((evs ?? []) as Array<{ title: string; location: string | null }>).flatMap((e) => [e.location, e.title]))]
+        .filter((c): c is string => !!c)
+        .slice(0, 6);
+      const site = await findWebsite(acc.name, place, clues);
+      const fetched = site ? await fetchHtml(site) : null;
+      const home = fetched && pageMatches(fetched.html, acc.name, place) ? fetched : null;
       if (site && home) {
         run.withWebsite++;
         update.website_url = site;

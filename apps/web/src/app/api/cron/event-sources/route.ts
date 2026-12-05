@@ -14,6 +14,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
   try {
+    // ?only=organisers: just the profile step (link + website/logo/contact), no crawl and no posters.
+    if (req.nextUrl.searchParams.get("only") === "organisers") {
+      const organisers = await linkSeededOrganisers()
+      const enrichment = await enrichOrganisers({ deadlineMs: started + 285_000, limit: 25 })
+      return NextResponse.json({ organisers, enrichment })
+    }
     const sources = await runAllSources()
     // Organiser profiles for the crawled events (auto-created, run by an AI agent until claimed),
     // then website/logo/contact for new ones. Spec: docs/superpowers/specs/2026-12-05-organiser-profiles-claim-design.md
