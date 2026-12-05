@@ -36,3 +36,11 @@ test("usableNews drops stale, future-dated and thin items and sorts newest first
   assert.deepEqual(out.map((n) => n.title), ["Neues", "Mitte", "Ohne Datum", "Zukunft"]);
   assert.equal(out.find((n) => n.title === "Zukunft")?.date, null);
 });
+
+test("isSameSeededEvent matches organiser-prefixed titles but keeps different times apart", async () => {
+  const { isSameSeededEvent } = await import("./seed");
+  assert.equal(isSameSeededEvent({ title: "Karpfenessen" }, { title: "Landfrauenverein: Karpfenessen" }), true);
+  assert.equal(isSameSeededEvent({ title: "Weihnachtsmarkt", time: "14:00" }, { title: "Gemeinde Büchen: Weihnachtsmarkt", time: "14:00:00" }), true);
+  assert.equal(isSameSeededEvent({ title: "Jahreshauptversammlung", time: "19:00" }, { title: "BSSV: Jahreshauptversammlung", time: "20:00" }), false);
+  assert.equal(isSameSeededEvent({ title: "Karpfenessen" }, { title: "Grünkohlessen" }), false);
+});

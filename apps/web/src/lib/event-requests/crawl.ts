@@ -96,6 +96,7 @@ REGELN:
 - Keine vergangenen Termine, keine Öffnungszeiten, keine Kurse ohne festen Termin, keine Sitzungen ohne Publikum.
 - Eine Veranstaltungsreihe mit mehreren Terminen: jeder Termin ein eigener Eintrag, höchstens die nächsten drei.
 - Jahreszahl fehlt: nimm das nächste Vorkommen des Datums ab heute.
+- Titel ohne vorangestellten Veranstalter ("Karpfenessen", nicht "Landfrauenverein: Karpfenessen"); der Veranstalter gehört in das Feld Veranstalter.
 - Beschreibung auf Deutsch, sachlich, ohne Werbesprache und ohne Gedankenstriche als Stilmittel.
 
 SEITENTEXT:

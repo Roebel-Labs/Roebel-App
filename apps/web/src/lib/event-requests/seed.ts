@@ -62,11 +62,30 @@ export interface SeedEventInput {
 
 export type SeedOutcome = "inserted" | "duplicate"
 
+/**
+ * Same event on the same day? Titles match after normalising, or one is the other with an
+ * organiser prefix ("Landfrauenverein: Karpfenessen" vs "Karpfenessen") — the model writes
+ * either form from run to run. A prefix match additionally needs compatible start times, so two
+ * clubs' "Jahreshauptversammlung" at different hours stay separate. Pure.
+ */
+export function isSameSeededEvent(
+  a: { title: string; time?: string | null },
+  b: { title: string; time?: string | null },
+): boolean {
+  const na = normalizeTitle(a.title)
+  const nb = normalizeTitle(b.title)
+  if (na === nb) return true
+  const prefixed = na.endsWith(` ${nb}`) || nb.endsWith(` ${na}`)
+  if (!prefixed) return false
+  const ta = a.time?.slice(0, 5) ?? null
+  const tb = b.time?.slice(0, 5) ?? null
+  return !ta || !tb || ta === tb
+}
+
 export async function seedEvent(place: Place, sourceName: string, sourceUrl: string, e: SeedEventInput): Promise<SeedOutcome> {
   const supabase = createAdminClient()
-  const { data: sameDay } = await supabase.from("events").select("id, title").eq("place_ags", place.ags).eq("date", e.date)
-  const key = normalizeTitle(e.title)
-  if ((sameDay ?? []).some((row: { title: string }) => normalizeTitle(row.title) === key)) return "duplicate"
+  const { data: sameDay } = await supabase.from("events").select("id, title, time").eq("place_ags", place.ags).eq("date", e.date)
+  if ((sameDay ?? []).some((row: { title: string; time: string | null }) => isSameSeededEvent(row, e))) return "duplicate"
   const { error } = await supabase.from("events").insert({
     title: e.title.slice(0, 250),
     description: e.description,
