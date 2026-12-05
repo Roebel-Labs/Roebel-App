@@ -1,7 +1,7 @@
 /**
  * Supabase Edge Function: town-data
  *
- * Serves the "Röbel in Zahlen" feed tab. Pulls public municipal data from the Stadtstack
+ * Serves the "<Ort> in Zahlen" feed tab (multi-tenant, any municipality AGS). Pulls public municipal data from the Stadtstack
  * partner API (https://mcp.stadtstack.eu, key `roebel-app-partner`), shapes it into small
  * card payloads and caches them in `town_data_cache` (one row per AGS).
  *
@@ -10,8 +10,10 @@
  *   - Every figure the app shows carries its source link (`source` on each block).
  *   - Limit is 30 requests/minute: one refresh = 5 calls, at most once per TTL or per day.
  *
- * Public, read-only: deploy with verify_jwt = false. Only AGS codes in PLACES are served,
- * so a caller cannot spend our quota on arbitrary places.
+ * Public, read-only: deploy with verify_jwt = false. Multi-tenant: any eight-digit municipality
+ * AGS (the app sends the user's Heimatort). Quota guard: at most MAX_REFRESHES_PER_MIN fresh
+ * places per minute across all callers (5 Stadtstack calls each); beyond that a place without
+ * cache gets 429 and the app offers a retry.
  *
  * Request:  POST/GET { ags?: string }  (default Röbel 13071124)
  * Response: TownData (see apps/expo/lib/town-data.ts), plus `stale: true` when a refresh
@@ -24,9 +26,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
 const STADTSTACK_MCP = 'https://mcp.stadtstack.eu/mcp';
 const TTL_MS = 12 * 60 * 60 * 1000;
 const DEFAULT_AGS = '13071124';
-const PLACES: Record<string, { name: string }> = {
-  '13071124': { name: 'Röbel/Müritz' },
-};
+const AGS_RE = /^\d{8}$/;
+const MAX_REFRESHES_PER_MIN = 4;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -179,7 +180,7 @@ async function buildPayload(ags: string) {
         deadline: row.obligation.deadline,
         plan_found: row.status?.status !== 'no evidence found',
         evidence_url: row.status?.evidence_url ?? null,
-        source: { label: 'Wärmeplanungsgesetz § 4 · Landesrecht MV', url: urls[0] ?? null } as Source,
+        source: { label: 'Wärmeplanungsgesetz § 4 + Landesrecht', url: urls[0] ?? null } as Source,
       };
     }
   }
@@ -209,9 +210,10 @@ async function buildPayload(ags: string) {
     };
   }
 
+  const m = profileRes.status === 'fulfilled' ? (profileRes.value.municipality ?? profileRes.value) : null;
   return {
     ags,
-    name: PLACES[ags].name,
+    name: (m?.name as string | undefined) ?? ags,
     generated_for: today,
     profile,
     solar,
@@ -239,7 +241,7 @@ serve(async (req) => {
       ags = new URL(req.url).searchParams.get('ags') ?? DEFAULT_AGS;
     }
   } catch { /* default */ }
-  if (!PLACES[ags]) return json({ error: 'unknown place' }, 404);
+  if (!AGS_RE.test(ags)) return json({ error: 'invalid ags' }, 400);
 
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const { data: cached } = await supabase
@@ -253,6 +255,16 @@ serve(async (req) => {
     Date.now() - new Date(cached.fetched_at).getTime() < TTL_MS &&
     cached.payload?.generated_for === berlinDate();
   if (fresh) return json({ ...cached.payload, fetched_at: cached.fetched_at });
+
+  // Quota guard (Stadtstack: 30 requests/min for the whole key).
+  const { count } = await supabase
+    .from('town_data_cache')
+    .select('ags', { count: 'exact', head: true })
+    .gte('fetched_at', new Date(Date.now() - 60_000).toISOString());
+  if ((count ?? 0) >= MAX_REFRESHES_PER_MIN) {
+    if (cached) return json({ ...cached.payload, fetched_at: cached.fetched_at, stale: true });
+    return json({ error: 'busy' }, 429);
+  }
 
   try {
     const payload = await buildPayload(ags);
