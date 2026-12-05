@@ -171,12 +171,12 @@ export async function enrichOrganisers(opts: { deadlineMs: number; limit?: numbe
   const run: EnrichRun = { checked: 0, withWebsite: 0, withLogo: 0, withEmail: 0, stoppedBy: "done" };
   const { data } = await admin
     .from("accounts")
-    .select("id, name, place_ags")
+    .select("id, name, place_ags, website_url")
     .eq("claim_status", "unclaimed")
     .is("enriched_at", null)
     .order("created_at", { ascending: true })
     .limit(opts.limit ?? 15);
-  const accounts = (data ?? []) as Array<{ id: string; name: string; place_ags: string }>;
+  const accounts = (data ?? []) as Array<{ id: string; name: string; place_ags: string; website_url: string | null }>;
   if (accounts.length === 0) return run;
   const { data: places } = await admin.from("places").select("ags, name").in("ags", [...new Set(accounts.map((a) => a.place_ags))]);
   const placeName = new Map(((places ?? []) as Array<{ ags: string; name: string }>).map((p) => [p.ags, p.name]));
@@ -199,9 +199,11 @@ export async function enrichOrganisers(opts: { deadlineMs: number; limit?: numbe
       const clues = [...new Set(((evs ?? []) as Array<{ title: string; location: string | null }>).flatMap((e) => [e.location, e.title]))]
         .filter((c): c is string => !!c)
         .slice(0, 6);
-      const site = await findWebsite(acc.name, place, clues);
+      // A website set by hand (admin) wins over the search and skips the plausibility check.
+      const manual = acc.website_url;
+      const site = manual ?? (await findWebsite(acc.name, place, clues));
       const fetched = site ? await fetchHtml(site) : null;
-      const home = fetched && pageMatches(fetched.html, acc.name, place) ? fetched : null;
+      const home = fetched && (manual || pageMatches(fetched.html, acc.name, place)) ? fetched : null;
       if (site && home) {
         run.withWebsite++;
         update.website_url = site;
