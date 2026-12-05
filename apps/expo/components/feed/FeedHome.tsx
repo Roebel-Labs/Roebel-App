@@ -39,6 +39,7 @@ import ScreenTransition from '@/components/skeleton/ScreenTransition';
 import { FeedEntrySkeleton } from '@/components/skeleton/EntrySkeletons';
 import FeedTabBar, { type FeedTabKey } from './FeedTabBar';
 import TownStatsPage from './TownStatsPage';
+import { usePlaceScope } from '@/lib/place-scope';
 import FeedList, { type FeedListHandle } from './FeedList';
 import PostComposer from './PostComposer';
 import PostOptionsDrawer from './PostOptionsDrawer';
@@ -268,6 +269,11 @@ export default function FeedHome() {
 
 
   const [activeTab, setActiveTab] = useState<FeedTabKey>('main');
+  // "<Ort> in Zahlen" follows the Heimatort from the onboarding/settings place prefs.
+  const placeScope = usePlaceScope();
+  const homeAgs = placeScope.places[0]?.ags ?? placeScope.ags[0];
+  // "Röbel/Müritz" → "Röbel", "Büchen, Stadt" → "Büchen": short enough for the tab bar.
+  const homeShortName = (placeScope.label.split(/[/,(]/)[0] ?? placeScope.label).trim() || 'Mein Ort';
   const [reportDrawerVisible, setReportDrawerVisible] = useState(false);
   const [reportingPostId, setReportingPostId] = useState<string | null>(null);
   const [optionsDrawerVisible, setOptionsDrawerVisible] = useState(false);
@@ -580,6 +586,7 @@ export default function FeedHome() {
           onTabChange={handleTabChange}
           scrollProgress={scrollProgress}
           unread={tabUnread}
+          labels={{ zahlen: `${homeShortName} in Zahlen` }}
         />
       )}
     </Animated.View>
@@ -689,6 +696,8 @@ export default function FeedHome() {
         <View key="zahlen" style={[styles.page, { width: screenWidth }]} collapsable={false}>
           <TownStatsPage
             active={screenFocused && activeTab === 'zahlen'}
+            ags={homeAgs}
+            placeName={homeShortName}
             topPadding={headerHeight}
             bottomPadding={bottomPadding}
             headerTranslateY={headerTranslateY}

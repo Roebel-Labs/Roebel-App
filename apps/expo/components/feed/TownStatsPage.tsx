@@ -26,6 +26,10 @@ import { useFeedChromeScroll } from './useFeedChromeScroll';
 type Props = {
   /** First time this turns true the data is loaded (no request for people who never open the tab). */
   active: boolean;
+  /** Municipality (AGS) to show: the user's Heimatort from the Ortis place scope. */
+  ags: string;
+  /** Short place name for headings, e.g. "Röbel". */
+  placeName: string;
   topPadding: number;
   bottomPadding: number;
   headerTranslateY?: SharedValue<number>;
@@ -34,13 +38,15 @@ type Props = {
 };
 
 /**
- * "Röbel in Zahlen": fourth Austausch tab. Public municipal data (population, solar,
- * buses, heat-planning deadline, comparison with similar towns) from the Stadtstack
- * partner API via the town-data edge function. Every block shows its source link —
- * a condition of the Stadtstack key.
+ * "<Ort> in Zahlen": fourth Austausch tab. Public municipal data (population, solar,
+ * buses, heat-planning deadline, comparison with similar towns) for the user's Heimatort,
+ * from the Stadtstack partner API via the town-data edge function. Every block shows its
+ * source link — a condition of the Stadtstack key.
  */
 export default function TownStatsPage({
   active,
+  ags,
+  placeName,
   topPadding,
   bottomPadding,
   headerTranslateY,
@@ -51,23 +57,27 @@ export default function TownStatsPage({
   const [data, setData] = useState<TownData | null>(null);
   const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const requested = useRef(false);
+  // AGS that was last requested; a Heimatort change while the tab is open loads the new place.
+  const requested = useRef<string | null>(null);
 
   const load = useCallback(async () => {
+    const forAgs = ags;
     try {
       setError(false);
-      setData(await fetchTownData());
+      const next = await fetchTownData(forAgs);
+      if (requested.current === forAgs) setData(next);
     } catch (e) {
       console.warn('[TownStats] load failed', e);
-      setError(true);
+      if (requested.current === forAgs) setError(true);
     }
-  }, []);
+  }, [ags]);
 
   useEffect(() => {
-    if (!active || requested.current) return;
-    requested.current = true;
+    if (!active || requested.current === ags) return;
+    requested.current = ags;
+    setData(null);
     load();
-  }, [active, load]);
+  }, [active, ags, load]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -93,9 +103,9 @@ export default function TownStatsPage({
         />
       }
     >
-      <Text style={[styles.pageTitle, { color: colors.textPrimary }]}>Röbel in Zahlen</Text>
+      <Text style={[styles.pageTitle, { color: colors.textPrimary }]}>{placeName} in Zahlen</Text>
       <Text style={[styles.pageLead, { color: colors.textSecondary }]}>
-        Öffentliche Daten über unsere Stadt – jede Zahl mit Quelle.
+        Öffentliche Daten über deinen Ort – jede Zahl mit Quelle.
       </Text>
 
       {!data && !error && (
@@ -107,7 +117,8 @@ export default function TownStatsPage({
       {!data && error && (
         <View style={[styles.card, { borderColor: colors.border, backgroundColor: colors.card }]}>
           <Text style={[styles.body, { color: colors.textSecondary }]}>
-            Die Zahlen konnten gerade nicht geladen werden.
+            Für {placeName} konnten gerade keine Zahlen geladen werden. Vielleicht gibt es hier noch
+            keine Daten.
           </Text>
           <Pressable onPress={load} style={styles.retry} accessibilityRole="button">
             <Text style={[styles.retryLabel, { color: colors.primary }]}>Erneut versuchen</Text>
@@ -115,12 +126,12 @@ export default function TownStatsPage({
         </View>
       )}
 
-      {data && <TownCards data={data} />}
+      {data && <TownCards data={data} placeName={placeName} />}
     </Animated.ScrollView>
   );
 }
 
-function TownCards({ data }: { data: TownData }) {
+function TownCards({ data, placeName }: { data: TownData; placeName: string }) {
   const { colors } = useTheme();
   const { profile, solar, bus, heat, compare, facts } = data;
 
@@ -185,7 +196,7 @@ function TownCards({ data }: { data: TownData }) {
         <Card icon="flame-outline" title="Wärmeplanung">
           <Text style={[styles.bigValue, { color: colors.textPrimary }]}>bis {formatDate(heat.deadline)}</Text>
           <Text style={[styles.body, { color: colors.textSecondary }]}>
-            Bis dahin muss Röbel nach dem Wärmeplanungsgesetz einen Plan haben, wie die Stadt künftig
+            Bis dahin muss {placeName} nach dem Wärmeplanungsgesetz einen Plan haben, wie die Stadt künftig
             klimafreundlich heizt.{' '}
             {heat.plan_found
               ? 'Ein Wärmeplan ist veröffentlicht.'
@@ -198,7 +209,8 @@ function TownCards({ data }: { data: TownData }) {
       {compare && compare.items.length > 0 && (
         <Card icon="git-compare-outline" title="Im Vergleich">
           <Text style={[styles.small, { color: colors.textSecondary }]}>
-            Röbel neben den 14 Orten mit ähnlicher Einwohnerzahl.
+            {placeName} neben {Math.max(1, (compare.items[0]?.peer_n ?? 15) - 1)} Orten mit ähnlicher
+            Einwohnerzahl.
           </Text>
           {compare.items.map((it) => (
             <IndicatorRow key={it.id} item={it} />
