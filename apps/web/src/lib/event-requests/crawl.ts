@@ -64,13 +64,17 @@ const extractionSchema = z.object({
     date: z.string().describe("Datum JJJJ-MM-TT"),
     time: z.string().nullable().describe("Beginn HH:MM oder null"),
     location: z.string().describe("Ort wie auf der Seite genannt"),
-    description: z.string().describe("Beschreibung in zwei bis fünf Sätzen, nur mit Angaben von der Seite (Inhalt, Eintritt, Vorverkauf)"),
+    description: z.string().describe("Beschreibung in zwei bis vier Sätzen, nur mit Angaben von der Seite (Inhalt, Eintritt, Vorverkauf)"),
     organizer: z.string().nullable().describe("Veranstalter wie auf der Seite genannt oder null"),
     category: z.enum(EVENT_CATEGORIES),
     link: z.string().nullable().describe("Link zur Veranstaltung aus einer [Link: …]-Angabe oder null"),
     image: z.string().nullable().describe("Bild der Veranstaltung aus einer [Bild: …]-Angabe oder null"),
-  })).max(40),
+  })),
 })
+
+/** Asked of the model and enforced in code. A schema `.max()` would reject the WHOLE answer
+ * when a long calendar page (Neubrandenburg, Strausberg) yields one entry too many. */
+const MAX_EXTRACTED_EVENTS = 30
 
 export type ExtractedEvent = z.infer<typeof extractionSchema>["events"][number]
 
@@ -78,10 +82,11 @@ async function extractEvents(source: EventSource, placeName: string, text: strin
   const { object } = await generateObject({
     model: tracked(anthropic("claude-sonnet-5"), "event-requests.crawl"),
     schema: extractionSchema,
-    maxOutputTokens: 8000,
+    // Long calendar pages produced >8000 tokens: the JSON was cut off ("did not match schema").
+    maxOutputTokens: 16000,
     prompt: `Unten steht der Text einer offiziellen Webseite aus ${placeName} ("${source.name}", ${source.url}). Heute ist der ${today}.
 
-Liste jede öffentliche Veranstaltung auf, die dort mit einem konkreten Datum ab heute angekündigt wird.
+Liste die öffentlichen Veranstaltungen auf, die dort mit einem konkreten Datum ab heute angekündigt werden: die nächsten zuerst, höchstens ${MAX_EXTRACTED_EVENTS}.
 
 REGELN:
 - Nur was auf der Seite steht. Kein Datum, keine Uhrzeit, kein Ort, kein Preis wird ergänzt oder geschätzt. Fehlt das Datum oder der Ort, lässt du die Veranstaltung weg.
@@ -94,7 +99,7 @@ REGELN:
 SEITENTEXT:
 ${text}`,
   })
-  return object.events
+  return object.events.slice(0, MAX_EXTRACTED_EVENTS)
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/

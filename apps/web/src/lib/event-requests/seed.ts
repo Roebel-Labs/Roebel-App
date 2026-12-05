@@ -96,7 +96,7 @@ const newsSchema = z.object({
     summary: z.string().describe("Zusammenfassung in zwei bis vier Sätzen, nur mit Angaben von der Seite"),
     link: z.string().nullable().describe("Link zur Meldung aus einer [Link: …]-Angabe bzw. <link>, oder null"),
     image: z.string().nullable().describe("Bild aus einer [Bild: …]-Angabe oder null"),
-  })).max(30),
+  })),
 })
 
 export type ExtractedNews = z.infer<typeof newsSchema>["items"][number]
@@ -105,10 +105,11 @@ export async function extractNews(place: Place, sourceName: string, url: string,
   const { object } = await generateObject({
     model: tracked(anthropic("claude-sonnet-5"), "place-seed.news"),
     schema: newsSchema,
-    maxOutputTokens: 6000,
+    // A full press RSS feed produced >6000 tokens: the JSON was cut off ("did not match schema").
+    maxOutputTokens: 10000,
     prompt: `Unten steht der Text einer offiziellen Seite aus ${place.name} ("${sourceName}", ${url}). Heute ist der ${today}.
 
-Liste die aktuellen Meldungen auf (Pressemitteilungen, Bekanntmachungen, Neuigkeiten aus dem Ort), neueste zuerst.
+Liste die aktuellen Meldungen auf (Pressemitteilungen, Bekanntmachungen, Neuigkeiten aus dem Ort), neueste zuerst, höchstens ${MAX_NEWS_PER_SOURCE + 3}.
 
 REGELN:
 - Nur was auf der Seite steht. Nichts ergänzen oder schätzen. Ohne erkennbare Überschrift keine Meldung.
@@ -119,7 +120,7 @@ REGELN:
 SEITENTEXT:
 ${text}`,
   })
-  return object.items
+  return object.items.slice(0, MAX_NEWS_PER_SOURCE + 3)
 }
 
 /** Recent, well-formed items, newest first. Pure. */
