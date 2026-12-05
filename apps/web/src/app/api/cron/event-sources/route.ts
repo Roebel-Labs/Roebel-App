@@ -1,16 +1,22 @@
 import { NextRequest, NextResponse } from "next/server"
 import { runAllSources } from "@/lib/event-requests/crawl"
+import { autoPostersForSeededEvents } from "@/lib/poster/auto"
 
 export const runtime = "nodejs"
 export const maxDuration = 300
 
-// Daily: reads the official pages listed in event_sources and files event requests.
+// Daily: reads the official pages listed in event_sources and files event requests,
+// then designs flyers for crawled events without any image in the time that is left.
 export async function GET(req: NextRequest) {
+  const started = Date.now()
   if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
   try {
-    return NextResponse.json({ sources: await runAllSources() })
+    const sources = await runAllSources()
+    // Leave headroom under maxDuration (300 s); the rest is picked up by the next run.
+    const posters = await autoPostersForSeededEvents({ deadlineMs: started + 285_000 })
+    return NextResponse.json({ sources, posters })
   } catch (error) {
     console.error("Event sources cron error:", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })

@@ -9,6 +9,7 @@ import { tracked } from "@/lib/ai-usage/tracked"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { EVENT_CATEGORIES } from "@/lib/chat/harness/packs/actions"
 import { createEventRequest } from "./service"
+import { salvageListItems } from "./salvage"
 import { ROEBEL_AGS, SEED_EVENT_LIMIT, extractNews, loadPlace, seedEvent, seedNews, usableNews, type Place } from "./seed"
 
 const FETCH_TIMEOUT_MS = 20_000
@@ -58,8 +59,7 @@ export function resolveUrl(value: string | null | undefined, pageUrl: string): s
   }
 }
 
-const extractionSchema = z.object({
-  events: z.array(z.object({
+const eventItemSchema = z.object({
     title: z.string().describe("Titel der Veranstaltung"),
     date: z.string().describe("Datum JJJJ-MM-TT"),
     time: z.string().nullable().describe("Beginn HH:MM oder null"),
@@ -69,8 +69,8 @@ const extractionSchema = z.object({
     category: z.enum(EVENT_CATEGORIES),
     link: z.string().nullable().describe("Link zur Veranstaltung aus einer [Link: …]-Angabe oder null"),
     image: z.string().nullable().describe("Bild der Veranstaltung aus einer [Bild: …]-Angabe oder null"),
-  })),
 })
+const extractionSchema = z.object({ events: z.array(eventItemSchema) })
 
 /** Asked of the model and enforced in code. A schema `.max()` would reject the WHOLE answer
  * when a long calendar page (Neubrandenburg, Strausberg) yields one entry too many. */
@@ -79,7 +79,9 @@ const MAX_EXTRACTED_EVENTS = 30
 export type ExtractedEvent = z.infer<typeof extractionSchema>["events"][number]
 
 async function extractEvents(source: EventSource, placeName: string, text: string, today: string): Promise<ExtractedEvent[]> {
-  const { object } = await generateObject({
+  let object: z.infer<typeof extractionSchema>
+  try {
+    ({ object } = await generateObject({
     model: tracked(anthropic("claude-sonnet-5"), "event-requests.crawl"),
     schema: extractionSchema,
     // Long calendar pages produced >8000 tokens: the JSON was cut off ("did not match schema").
@@ -98,7 +100,12 @@ REGELN:
 
 SEITENTEXT:
 ${text}`,
-  })
+    }))
+  } catch (error) {
+    const kept = salvageListItems(error, "events", eventItemSchema, "event-requests.crawl")
+    if (!kept) throw error
+    object = { events: kept }
+  }
   return object.events.slice(0, MAX_EXTRACTED_EVENTS)
 }
 

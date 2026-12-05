@@ -10,6 +10,7 @@ import { anthropic } from "@ai-sdk/anthropic"
 import { z } from "zod"
 import { tracked } from "@/lib/ai-usage/tracked"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { salvageListItems } from "./salvage"
 
 export const ROEBEL_AGS = "13071124"
 /** Rows per source and run. */
@@ -89,20 +90,21 @@ export const SEED_EVENT_LIMIT = MAX_EVENTS_PER_SOURCE
 
 // ── News ────────────────────────────────────────────────────────────────────────
 
-const newsSchema = z.object({
-  items: z.array(z.object({
+const newsItemSchema = z.object({
     title: z.string().describe("Überschrift wie auf der Seite"),
     date: z.string().nullable().describe("Veröffentlichungsdatum JJJJ-MM-TT oder null"),
     summary: z.string().describe("Zusammenfassung in zwei bis vier Sätzen, nur mit Angaben von der Seite"),
     link: z.string().nullable().describe("Link zur Meldung aus einer [Link: …]-Angabe bzw. <link>, oder null"),
     image: z.string().nullable().describe("Bild aus einer [Bild: …]-Angabe oder null"),
-  })),
 })
+const newsSchema = z.object({ items: z.array(newsItemSchema) })
 
 export type ExtractedNews = z.infer<typeof newsSchema>["items"][number]
 
 export async function extractNews(place: Place, sourceName: string, url: string, text: string, today: string): Promise<ExtractedNews[]> {
-  const { object } = await generateObject({
+  let object: z.infer<typeof newsSchema>
+  try {
+    ({ object } = await generateObject({
     model: tracked(anthropic("claude-sonnet-5"), "place-seed.news"),
     schema: newsSchema,
     // A full press RSS feed produced >6000 tokens: the JSON was cut off ("did not match schema").
@@ -119,7 +121,12 @@ REGELN:
 
 SEITENTEXT:
 ${text}`,
-  })
+    }))
+  } catch (error) {
+    const kept = salvageListItems(error, "items", newsItemSchema, "place-seed.news")
+    if (!kept) throw error
+    object = { items: kept }
+  }
   return object.items.slice(0, MAX_NEWS_PER_SOURCE + 3)
 }
 

@@ -45,6 +45,8 @@ export interface ProposeContext {
   force?: boolean;
   /** "fast" for the chats (a person waits), "quality" for the admin batch (default). */
   profile?: RenderProfile;
+  /** 1 = only the first direction (automatic flyers for crawled events); default 2. */
+  variants?: 1 | 2;
 }
 
 export type PosterServiceErrorCode = "caps" | "not_found" | "render" | "billing" | "upload";
@@ -231,7 +233,7 @@ export async function proposePosters(input: ProposeInput, ctx: ProposeContext): 
   if (mode === "design" && !(event.title ?? "").trim()) return { skipped: "nothing_to_design", check };
 
   const copy: PosterCopy | null = mode === "design" ? await copyPromise : null;
-  const directions = pickDirections(mode, event.category);
+  const directions = pickDirections(mode, event.category).slice(0, ctx.variants ?? 2);
   const prompts = directions.map((direction) =>
     mode === "reformat" && analysis
       ? buildReformatPrompt(analysis, direction, ctx.hint)

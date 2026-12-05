@@ -148,3 +148,70 @@ export async function keepOriginalAction(eventId: string): Promise<{ success: bo
   revalidatePath(`/admin/dashboard/events/poster/${eventId}`);
   return res.ok ? { success: true } : { success: false, error: res.error };
 }
+
+// ── Flyers submitted from the event page ("Eigenes Plakat einreichen") ─────────────────────
+
+export interface PosterSubmission {
+  id: string;
+  event_id: string;
+  image_url: string;
+  submitted_by: string | null;
+  note: string | null;
+  created_at: string;
+  event: { title: string; date: string; image_url: string | null } | null;
+}
+
+export async function listPosterSubmissionsAction() {
+  const denied = await guard();
+  if (denied) return { success: false as const, error: denied };
+  const { data, error } = await createAdminClient()
+    .from("event_poster_submissions")
+    .select("id, event_id, image_url, submitted_by, note, created_at, event:events(title, date, image_url)")
+    .eq("status", "pending")
+    .order("created_at", { ascending: true })
+    .limit(50);
+  if (error) return { success: false as const, error: error.message };
+  return { success: true as const, submissions: (data ?? []) as unknown as PosterSubmission[] };
+}
+
+/** Approve: the submitted flyer becomes the event image (the previous one, e.g. an AI flyer,
+ * is kept in original_image_url). Reject: the submission is closed, the event stays as is. */
+export async function reviewPosterSubmissionAction(
+  submissionId: string,
+  approve: boolean,
+): Promise<{ success: boolean; error?: string }> {
+  const denied = await guard();
+  if (denied) return { success: false, error: denied };
+  const admin = createAdminClient();
+  const { data: sub } = await admin
+    .from("event_poster_submissions")
+    .select("id, event_id, image_url, status")
+    .eq("id", submissionId)
+    .maybeSingle();
+  if (!sub || sub.status !== "pending") return { success: false, error: "Einreichung nicht gefunden" };
+  const now = new Date().toISOString();
+  if (approve) {
+    const { data: ev } = await admin
+      .from("events")
+      .select("image_url, original_image_url")
+      .eq("id", sub.event_id)
+      .maybeSingle();
+    const { error } = await admin
+      .from("events")
+      .update({
+        image_url: sub.image_url,
+        original_image_url: ev?.original_image_url ?? ev?.image_url ?? null,
+        poster_proposal_id: null,
+        poster_reviewed_at: now,
+        updated_at: now,
+      })
+      .eq("id", sub.event_id);
+    if (error) return { success: false, error: error.message };
+  }
+  await admin
+    .from("event_poster_submissions")
+    .update({ status: approve ? "approved" : "rejected", reviewed_at: now })
+    .eq("id", submissionId);
+  revalidatePath("/admin/dashboard/events/poster");
+  return { success: true };
+}
