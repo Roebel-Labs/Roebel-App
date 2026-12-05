@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { runAllSources } from "@/lib/event-requests/crawl"
 import { autoPostersForSeededEvents } from "@/lib/poster/auto"
+import { enrichOrganisers, linkSeededOrganisers } from "@/lib/organisers/service"
 
 export const runtime = "nodejs"
 export const maxDuration = 300
@@ -14,9 +15,13 @@ export async function GET(req: NextRequest) {
   }
   try {
     const sources = await runAllSources()
+    // Organiser profiles for the crawled events (auto-created, run by an AI agent until claimed),
+    // then website/logo/contact for new ones. Spec: docs/superpowers/specs/2026-12-05-organiser-profiles-claim-design.md
+    const organisers = await linkSeededOrganisers().catch((e) => ({ error: String(e) }))
+    const enrichment = await enrichOrganisers({ deadlineMs: started + 190_000 }).catch((e) => ({ error: String(e) }))
     // Leave headroom under maxDuration (300 s); the rest is picked up by the next run.
     const posters = await autoPostersForSeededEvents({ deadlineMs: started + 285_000 })
-    return NextResponse.json({ sources, posters })
+    return NextResponse.json({ sources, organisers, enrichment, posters })
   } catch (error) {
     console.error("Event sources cron error:", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })

@@ -23,6 +23,10 @@ export type SponsoringAction = "sponsoring_checkout" | "sponsoring_mine" | "spon
 export const BOOKING_SCOPE = "roebel-booking-v1" as const;
 export type BookingAction = "booking_connect" | "booking_disconnect";
 
+/** Ortis organiser profiles: claiming an auto-created (unclaimed) profile; own scope like the others. */
+export const ORGANISER_SCOPE = "roebel-organiser-v1" as const;
+export type OrganiserAction = "claim_info" | "claim_start";
+
 export const LIVE_SCOPE = "roebel-live-v1" as const;
 export type LiveAction = "live_session";
 
