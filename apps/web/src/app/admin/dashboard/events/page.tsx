@@ -43,7 +43,16 @@ interface Event {
   ticket_price: number | null
   max_attendees: number | null
   is_popular?: boolean
+  place_ags: string
 }
+
+interface Place {
+  ags: string
+  name: string
+}
+
+const ROEBEL_AGS = "13071124"
+const ALL_PLACES = "all"
 
 export default function EventsManagementPage() {
   const router = useRouter()
@@ -53,14 +62,33 @@ export default function EventsManagementPage() {
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
+  const [places, setPlaces] = useState<Place[]>([])
+  const [placeFilter, setPlaceFilter] = useState(ROEBEL_AGS)
 
   useEffect(() => {
     fetchEvents()
+    fetchPlaces()
   }, [])
 
   useEffect(() => {
     filterEvents()
-  }, [events, searchTerm, statusFilter])
+  }, [events, searchTerm, statusFilter, placeFilter])
+
+  useEffect(() => {
+    // "Event des Tages" slots are per town: show the popular events of the selected town
+    const inPlace = placeFilter === ALL_PLACES ? events : events.filter((e) => e.place_ags === placeFilter)
+    setFeaturedEvents(inPlace.filter((event) => event.is_popular).slice(0, 3))
+  }, [events, placeFilter])
+
+  const fetchPlaces = async () => {
+    const supabase = createClient()
+    const { data, error } = await supabase.from("places").select("ags, name").order("name")
+    if (error) {
+      console.error("Error fetching places:", error)
+      return
+    }
+    setPlaces(data || [])
+  }
 
   const fetchEvents = async () => {
     try {
@@ -69,12 +97,7 @@ export default function EventsManagementPage() {
 
       if (error) throw error
 
-      const allEvents = data || []
-      setEvents(allEvents)
-
-      // Get featured events (is_popular) - up to 3
-      const featured = allEvents.filter(event => event.is_popular).slice(0, 3)
-      setFeaturedEvents(featured)
+      setEvents(data || [])
     } catch (error) {
       console.error("Error fetching events:", error)
       toast.error("Fehler beim Laden der Events", {
@@ -87,6 +110,10 @@ export default function EventsManagementPage() {
 
   const filterEvents = () => {
     let filtered = events
+
+    if (placeFilter !== ALL_PLACES) {
+      filtered = filtered.filter((event) => event.place_ags === placeFilter)
+    }
 
     if (searchTerm) {
       filtered = filtered.filter(
@@ -159,10 +186,12 @@ export default function EventsManagementPage() {
       const supabase = createClient()
 
       // Check if we're trying to add a 4th popular event
-      if (isPopular && featuredEvents.length >= 3) {
+      const target = events.find((e) => e.id === eventId)
+      const popularInPlace = events.filter((e) => e.is_popular && e.place_ags === target?.place_ags).length
+      if (isPopular && popularInPlace >= 3) {
         toast.error("Maximum erreicht", {
           id: loadingToast,
-          description: "Es können nur maximal 3 Events als beliebt markiert werden."
+          description: "Es können nur maximal 3 Events pro Ort als beliebt markiert werden."
         })
         return
       }
@@ -342,6 +371,19 @@ export default function EventsManagementPage() {
                 className="pl-9"
               />
             </div>
+            <Select value={placeFilter} onValueChange={setPlaceFilter}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Ort" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_PLACES}>Alle Orte</SelectItem>
+                {(places.length ? places : [{ ags: ROEBEL_AGS, name: "Röbel/Müritz" }]).map((place) => (
+                  <SelectItem key={place.ags} value={place.ags}>
+                    {place.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-[180px]">
                 <SelectValue placeholder="Alle Status" />
