@@ -156,6 +156,8 @@ interface BotTurnContext {
   partTypes?: string[] | null;
   /** Account the person is acting as in the app (send body activeAccountId). */
   activeAccountId?: string | null;
+  /** Home-town AGS from the send body (place agent; ignored while place_agents_enabled is off). */
+  placeAgs?: string | null;
   /** Scheduled routine run (no routine tools, no human watching). */
   routineRun?: boolean;
   /** Parts attached to the last bubble in addition to what tools emit (approval continuation). */
@@ -229,6 +231,7 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
     wallet, threadId, botId: bot.id,
     emitPart: (part) => { extraParts.push(part); },
     profile: ctx.profile,
+    placeAgs: ctx.placeAgs ?? null,
     turn: {
       calendarContext: ctx.calendarContext ?? null,
       partTypes: ctx.partTypes ?? null,
@@ -457,6 +460,7 @@ export async function runUserTurn(opts: {
       calendarContext: input.calendarContext ?? null,
       partTypes: input.partTypes ?? null,
       activeAccountId: input.activeAccountId ?? null,
+      placeAgs: input.placeAgs ?? null,
       channel: opts.channel ?? null,
     });
     spent += res.inputTokens + res.outputTokens;

@@ -229,6 +229,8 @@ export interface SendMessageInput {
   partTypes?: string[];
   /** Account the person is currently acting as in the app (personal or an org); absent = unknown. */
   activeAccountId?: string;
+  /** Home-town AGS (eight digits) for the place agent; absent = Röbel. */
+  placeAgs?: string;
 }
 
 /** SSE events of the send-message stream, in order (spec §3.5). */
