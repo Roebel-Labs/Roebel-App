@@ -8,7 +8,8 @@ import type { ChatPart } from "../types";
 import { CONTEXT_MEMORIES, memoriesForBot } from "./memory";
 import type { MemoryItem } from "./memory";
 import { personaSystemBlock } from "../persona/runtime";
-import { getTenant } from "./tenants";
+import { getTenant, resolvePlaceTenant } from "./tenants";
+import { isPlaceAgentsEnabled } from "./place-flags";
 import type { HarnessContext, HarnessProfile, HarnessTurn, TenantConfig } from "./types";
 
 const ORG_KIND_LABELS: Record<string, string> = {
@@ -90,7 +91,13 @@ export function formatActiveAccountBlock(profile: HarnessProfile | null, activeA
 }
 
 export function formatTenantBlock(tenant: TenantConfig): string {
-  return [`Über ${tenant.name} (${tenant.region}):`, ...tenant.facts.map((f) => `- ${f}`), `- Links in die App beginnen mit ${tenant.appOrigin}.`].join("\n");
+  const intro = tenant.id !== "roebel" && tenant.assistantName
+    ? `Du bist ${tenant.assistantName}, der KI-Assistent für ${tenant.name} in der Ortis-App. ` +
+      "Du bist kein Angebot der Gemeindeverwaltung und gibst keine amtlichen Auskünfte. " +
+      "Für Rat, Zahlen und Amtsträger nutzt du die Orts-Werkzeuge und nennst ihre Quellen. " +
+      "Findest du nichts, sag das, statt zu raten.\n\n"
+    : "";
+  return intro + [`Über ${tenant.name} (${tenant.region}):`, ...tenant.facts.map((f) => `- ${f}`), `- Links in die App beginnen mit ${tenant.appOrigin}.`].join("\n");
 }
 
 export function formatMemoryBlock(memories: MemoryItem[]): string | null {
@@ -164,15 +171,40 @@ export async function loadMemories(wallet: string, botId: string): Promise<Memor
   }
 }
 
+/** Place tenant for the turn, or null when the flag is off or no AGS was sent (Röbel as before). */
+async function placeTenantFor(
+  wallet: string, placeAgs: string | null | undefined,
+): Promise<{ tenant: TenantConfig; councilEnabled: boolean } | null> {
+  if (!placeAgs) return null;
+  try {
+    const admin = db();
+    const [enabled, council] = await Promise.all([
+      isPlaceAgentsEnabled(admin, "place_agents_enabled", wallet),
+      isPlaceAgentsEnabled(admin, "place_agents_council_enabled", wallet),
+    ]);
+    if (!enabled) return null;
+    return { tenant: await resolvePlaceTenant(placeAgs), councilEnabled: council };
+  } catch (err) {
+    console.error("[harness/context] place tenant failed", err);
+    return null;
+  }
+}
+
 /** Builds the HarnessContext for a turn (profile loaded from the DB). */
 export async function buildHarnessContext(input: {
   wallet: string; threadId: string; botId: string; taskId?: string | null;
   emitPart: (part: ChatPart) => void; turn?: HarnessTurn; tenantId?: string;
   profile?: HarnessProfile | null;
+  /** Home-town AGS from the send body; only used when place_agents_enabled is on for the wallet. */
+  placeAgs?: string | null;
 }): Promise<HarnessContext> {
-  const profile = input.profile !== undefined ? input.profile : await loadProfile(input.wallet);
+  const [profile, place] = await Promise.all([
+    input.profile !== undefined ? Promise.resolve(input.profile) : loadProfile(input.wallet),
+    placeTenantFor(input.wallet, input.placeAgs),
+  ]);
   return {
-    tenant: getTenant(input.tenantId),
+    tenant: place?.tenant ?? getTenant(input.tenantId),
+    councilEnabled: place?.councilEnabled ?? false,
     wallet: input.wallet.toLowerCase(),
     profile,
     threadId: input.threadId,

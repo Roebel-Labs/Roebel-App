@@ -18,6 +18,20 @@ export interface TenantConfig {
   locale: 'de';
   appOrigin: string;          // 'https://www.roebel.app'
   facts: string[];            // short grounding facts for the system prompt
+  /** Eight-digit municipality key (Amtlicher Gemeindeschlüssel); absent for non-place tenants. */
+  ags?: string;
+  /** Name the assistant uses for itself ('Mecky' in Röbel, 'Ortsassistent' elsewhere). */
+  assistantName?: string;
+  /** Which Stadtstack layers have data here; absent = no Stadtstack tools for this tenant. */
+  coverage?: PlaceCoverage;
+}
+
+/** Stadtstack data layers that gate the place tools (spec §3.3). */
+export interface PlaceCoverage {
+  council: boolean;
+  meetings: boolean;
+  cases: boolean;
+  energy: boolean;
 }
 
 export interface HarnessProfile {
@@ -29,6 +43,8 @@ export interface HarnessProfile {
 
 export interface HarnessContext {
   tenant: TenantConfig;
+  /** place_agents_council_enabled is on for this wallet (council tools, STAD-107 gate). */
+  councilEnabled?: boolean;
   wallet: string;             // lower-case; NEVER shown to the model as identity text
   profile: HarnessProfile | null;
   threadId: string;
