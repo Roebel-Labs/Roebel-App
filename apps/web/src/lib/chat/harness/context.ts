@@ -171,11 +171,14 @@ export async function loadMemories(wallet: string, botId: string): Promise<Memor
   }
 }
 
-/** Place tenant for the turn, or null when the flag is off or no AGS was sent (Röbel as before). */
+/**
+ * Place tenant for the turn, or null when place_agents_enabled is off for the wallet (then the
+ * turn is exactly as before: Röbel, no place tools). With the flag on and no AGS, Röbel gets the
+ * place tools too (D3).
+ */
 async function placeTenantFor(
   wallet: string, placeAgs: string | null | undefined,
 ): Promise<{ tenant: TenantConfig; councilEnabled: boolean } | null> {
-  if (!placeAgs) return null;
   try {
     const admin = db();
     const [enabled, council] = await Promise.all([
@@ -205,6 +208,7 @@ export async function buildHarnessContext(input: {
   return {
     tenant: place?.tenant ?? getTenant(input.tenantId),
     councilEnabled: place?.councilEnabled ?? false,
+    placeAgentsEnabled: place !== null,
     wallet: input.wallet.toLowerCase(),
     profile,
     threadId: input.threadId,

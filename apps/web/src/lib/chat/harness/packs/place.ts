@@ -74,7 +74,7 @@ async function run(
   };
 }
 
-const hasPlace = (ctx: HarnessContext) => Boolean(ctx.tenant.ags && ctx.tenant.coverage);
+const hasPlace = (ctx: HarnessContext) => ctx.placeAgentsEnabled === true && Boolean(ctx.tenant.ags && ctx.tenant.coverage);
 const councilOk = (ctx: HarnessContext) => hasPlace(ctx) && ctx.councilEnabled === true;
 
 const empty = z.object({}).strict();

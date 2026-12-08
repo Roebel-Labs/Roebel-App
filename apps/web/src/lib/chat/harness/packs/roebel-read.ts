@@ -433,6 +433,14 @@ export const TOOLS: HarnessTool[] = [
   getTreasuryTool,
 ];
 
+// Röbel community data only (tenantSite resolves every tenant to Röbel): never offer these
+// to another place's tenant, or a Neubrandenburg question gets Röbel's events or Abfallkalender.
+const roebelOnly = (ctx: HarnessContext) => ctx.tenant.id === "roebel";
+for (const t of TOOLS) {
+  const own = t.available;
+  t.available = own ? (ctx) => roebelOnly(ctx) && own(ctx) : roebelOnly;
+}
+
 export function register(registry: ToolRegistry): void {
   for (const t of TOOLS) registry.registerTool(t);
 }

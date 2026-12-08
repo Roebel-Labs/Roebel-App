@@ -174,3 +174,14 @@ test("stadtstackSourcesPart builds a sources part or null", () => {
     type: "sources", items: [{ title: "A", url: "https://a.example" }],
   });
 });
+
+test("review #3: parallel calls in one turn cannot exceed the cap", async () => {
+  const { f, calls } = okFetch();
+  const turn = { calls: 0 };
+  const deps = { fetch: f, store: memStore(), apiKey: KEY, now: () => NOW };
+  const results = await Promise.all(
+    Array.from({ length: 6 }, (_, i) => callStadtstack("coverage", { ags: String(i) }, { ttlMs: 1000, turn }, deps)),
+  );
+  assert.equal(calls.length, 4);
+  assert.equal(results.filter((r) => !r.ok && r.reason === "turn_limit").length, 2);
+});

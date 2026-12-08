@@ -45,6 +45,8 @@ export interface HarnessContext {
   tenant: TenantConfig;
   /** place_agents_council_enabled is on for this wallet (council tools, STAD-107 gate). */
   councilEnabled?: boolean;
+  /** place_agents_enabled is on for this wallet: place tools may be offered (spec §5 P1 gate). */
+  placeAgentsEnabled?: boolean;
   wallet: string;             // lower-case; NEVER shown to the model as identity text
   profile: HarnessProfile | null;
   threadId: string;

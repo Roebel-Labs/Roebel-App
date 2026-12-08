@@ -14,7 +14,7 @@ const NB: TenantConfig = {
 function ctxFor(tenant: TenantConfig, councilEnabled = true): HarnessContext & { parts: ChatPart[] } {
   const parts: ChatPart[] = [];
   return {
-    parts, tenant, councilEnabled, wallet: "0xabc", profile: null, threadId: "t", botId: "b", taskId: null,
+    parts, tenant, councilEnabled, placeAgentsEnabled: true, wallet: "0xabc", profile: null, threadId: "t", botId: "b", taskId: null,
     emitPart: (p) => { parts.push(p); }, turn: {},
   } as HarnessContext & { parts: ChatPart[] };
 }
@@ -104,4 +104,13 @@ test("per-turn counter is shared across tools in one turn", async () => {
   await tool("ort_amtstraeger").execute({}, ctx);
   await tool("rat_vorgang").execute({ vorgang_id: "c1" }, ctx);
   assert.ok(seen[0] && seen[0] === seen[1]);
+});
+
+test("review #1: place tools hidden when place agents are not enabled for the turn", () => {
+  const off = { ...ctxFor(NB), placeAgentsEnabled: false } as HarnessContext;
+  const roebelOff = { ...ctxFor(ROEBEL_TENANT), placeAgentsEnabled: undefined } as HarnessContext;
+  for (const t of PLACE_TOOLS) {
+    assert.equal(t.available!(off), false, `${t.name} off`);
+    assert.equal(t.available!(roebelOff), false, `${t.name} Röbel flag off`);
+  }
 });

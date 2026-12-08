@@ -197,14 +197,6 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
   const botNames = new Map(ctx.threadBots.map((b) => [b.id, b.name]));
   const messages = rowsToModelMessages(rows, bot.id, botNames, ctx.extraUserText, { imageUrls: enabled.has("images") || enabled.has("actions") });
   const overlay = await agentOverlay(wallet, bot, ctx.channel);
-  const baseSystem = buildSystemPrompt({
-    botName: overlay.name,
-    instructions: overlay.block ? `${bot.instructions.trim()}\n\n${overlay.block}` : bot.instructions,
-    otherBots: ctx.threadBots.filter((b) => b.id !== bot.id).map((b) => b.name),
-    files,
-    now: new Date(),
-    canSearch,
-  });
   const hasCalendar = enabled.has("calendar");
 
   // Non-text parts collected during the run; attached to the last bubble.
@@ -242,6 +234,16 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
       updatePart,
     },
   });
+  const place = harness.tenant.id !== "roebel" ? { name: harness.tenant.name } : undefined;
+  const baseSystem = buildSystemPrompt({
+    botName: overlay.name,
+    instructions: overlay.block ? `${bot.instructions.trim()}\n\n${overlay.block}` : bot.instructions,
+    otherBots: ctx.threadBots.filter((b) => b.id !== bot.id).map((b) => b.name),
+    files,
+    now: new Date(),
+    canSearch,
+    place,
+  });
   const harnessBlock = await harnessSystemBlock(harness, { withMemory: enabled.has("memory") });
   const activeBlock = formatActiveAccountBlock(harness.profile, ctx.activeAccountId);
   const system = [baseSystem, hasCalendar ? calendarPromptBlock(ctx.calendarContext) : null, harnessBlock, activeBlock]
@@ -251,7 +253,9 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
   if (canSearch) {
     tools.web_search = anthropic.tools.webSearch_20250305({
       maxUses: 5,
-      userLocation: { type: "approximate", city: "Röbel/Müritz", region: "Mecklenburg-Vorpommern", country: "DE", timezone: "Europe/Berlin" },
+      userLocation: place
+        ? { type: "approximate", city: place.name, country: "DE", timezone: "Europe/Berlin" }
+        : { type: "approximate", city: "Röbel/Müritz", region: "Mecklenburg-Vorpommern", country: "DE", timezone: "Europe/Berlin" },
     });
   }
 

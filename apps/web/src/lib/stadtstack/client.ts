@@ -178,6 +178,15 @@ export async function callStadtstack(
   opts: { ttlMs: number; turn?: { calls: number }; timeoutMs?: number },
   depsIn?: StadtstackDeps,
 ): Promise<StadtstackResult> {
+  // Reserve the turn slot before any await: a model step runs its tool calls in parallel,
+  // so a check after an await would let every parallel call pass at calls = 0.
+  const turn = opts.turn;
+  if (turn) {
+    if (turn.calls >= MAX_CALLS_PER_TURN) return { ok: false, reason: "turn_limit" };
+    turn.calls += 1;
+  }
+  const release = () => { if (turn) turn.calls -= 1; };
+
   const deps = depsIn ?? (await defaultDeps());
   const now = deps.now ?? (() => new Date());
   const hash = argsHash(args);
@@ -187,9 +196,11 @@ export async function callStadtstack(
   if (store) {
     try { cached = await store.getCache(tool, hash); } catch (err) { logStoreError("cache read", err); }
   }
-  if (cached && now().getTime() - new Date(cached.fetchedAt).getTime() < opts.ttlMs) return hit(cached, false);
+  if (cached && now().getTime() - new Date(cached.fetchedAt).getTime() < opts.ttlMs) {
+    release(); // cache hits do not count against the turn
+    return hit(cached, false);
+  }
 
-  if (opts.turn && opts.turn.calls >= MAX_CALLS_PER_TURN) return { ok: false, reason: "turn_limit" };
   if (!deps.apiKey) {
     console.error("[stadtstack] STADTSTACK_API_KEY not set");
     return cached ? hit(cached, true) : { ok: false, reason: "unavailable" };
@@ -201,7 +212,6 @@ export async function callStadtstack(
     if (!allowed) return cached ? hit(cached, true) : { ok: false, reason: "busy" };
   }
 
-  if (opts.turn) opts.turn.calls += 1;
   let fresh: { data: unknown; preamble: string };
   try {
     fresh = await fetchTool(tool, args, deps, opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);

@@ -22,6 +22,16 @@ export interface PromptContext {
   files: { id: string; name: string; ext: string }[];
   now: Date;
   canSearch: boolean;
+  /** Set for a non-Röbel place tenant (place agents): the prompt speaks as Ortis for that place. */
+  place?: { name: string };
+}
+
+const ROEBEL_RULE = "- Du bist Teil der Röbel-App (Röbel/Müritz). Antworte auf Deutsch";
+
+/** House rules; for a place tenant the Röbel line becomes Ortis for that place. */
+export function houseRulesFor(place?: { name: string }): string {
+  if (!place) return HOUSE_RULES;
+  return HOUSE_RULES.replace(ROEBEL_RULE, `- Du bist Teil der Ortis-App und hier der Assistent für ${place.name}. Antworte auf Deutsch`);
 }
 
 export function formatBerlinNow(now: Date): string {
@@ -33,9 +43,12 @@ export function formatBerlinNow(now: Date): string {
 
 export function buildSystemPrompt(ctx: PromptContext): string {
   const lines: string[] = [];
-  lines.push(ctx.instructions.trim() || `Du bist ${ctx.botName}, ein hilfsbereiter Assistent in der Röbel-App.`);
+  lines.push(ctx.instructions.trim() || `Du bist ${ctx.botName}, ein hilfsbereiter Assistent in der ${ctx.place ? "Ortis-App" : "Röbel-App"}.`);
+  if (ctx.place) {
+    lines.push(`Wichtig: In diesem Chat bist du für ${ctx.place.name} zuständig, nicht für Röbel. Röbel-Bezüge in deinen Anweisungen gelten hier nicht.`);
+  }
   lines.push("");
-  lines.push(HOUSE_RULES);
+  lines.push(houseRulesFor(ctx.place));
   lines.push("");
   lines.push(`Dein Name in diesem Chat: ${ctx.botName}.`);
   lines.push(`Jetzt ist ${formatBerlinNow(ctx.now)} (Zeitzone Europe/Berlin).`);
