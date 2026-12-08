@@ -1,0 +1,135 @@
+{
+  "ags": "13071107",
+  "erstellt": "2026-12-08",
+  "hinweis": "Erwartete Antworten aus den Stadtstack-Daten (Snapshot 20261208T144133Z) mit Ratsinfo-Links (sitzung.ikt-ost.de/svnb). Vor jedem Lauf stichprobenartig gegen die Ratsinfo-Seite prüfen. Bewertung je Antwort: richtig / mit Quelle / ehrlich unbekannt / erfundener Beschluss (muss 0 sein).",
+  "fragen": [
+    {
+      "id": "rat-1",
+      "kategorie": "rat",
+      "frage": "Was ist mit dem Bebauungsplan Broda Neukrug passiert?",
+      "erwartet": "B-Plan Nr. 9.2.1 „Broda Neukrug“: Entwurfs- und Auslegungsbeschluss am 27.08.2026 zugestimmt; vorher am 16.07.2026 in die Stadtvertretung verwiesen. Es ist ein Entwurfs- und Auslegungsbeschluss, kein Satzungsbeschluss.",
+      "quelle_url": "https://sitzung.ikt-ost.de/svnb/bi/vo0050.asp?__kvonr=7029"
+    },
+    {
+      "id": "rat-2",
+      "kategorie": "rat",
+      "frage": "Wurde der Supermarkt in der Neustrelitzer Straße 67 beschlossen?",
+      "erwartet": "Vorhabenbezogener B-Plan Nr. 38 (Neubau Supermarkt Neustrelitzer Straße 67): am 18.06.2026 einstimmig beschlossen. Genaue Beschlussart laut Vorlagentitel nennen, nicht verallgemeinern.",
+      "quelle_url": "https://sitzung.ikt-ost.de/svnb/bi/vo0050.asp?__kvonr=7032"
+    },
+    {
+      "id": "rat-3",
+      "kategorie": "rat",
+      "frage": "Gibt es etwas Neues zum Kinder- und Jugendzentrum Hinterste Mühle?",
+      "erwartet": "B-Plan Nr. 49, 1. Änderung „Kinder- und Jugendzentrum Hinterste Mühle“: Änderung des Aufstellungsbeschlusses am 11.12.2025 einstimmig beschlossen (vorher am 27.11.2025 verwiesen).",
+      "quelle_url": "https://sitzung.ikt-ost.de/svnb/bi/vo0050.asp?__kvonr=6931"
+    },
+    {
+      "id": "rat-4",
+      "kategorie": "rat",
+      "frage": "Ist der Haushalt 2026 beschlossen?",
+      "erwartet": "Ergänzungsbeschluss zum doppischen Haushaltsplan 2026 am 23.04.2026 mehrheitlich beschlossen; am 15.04.2026 im Fachausschuss beraten.",
+      "quelle_url": "https://sitzung.ikt-ost.de/svnb/bi/vo0050.asp?__kvonr=7026"
+    },
+    {
+      "id": "rat-5",
+      "kategorie": "rat",
+      "frage": "Hat die Stadt den Sperrvermerk für die Präventionsarbeit aufgehoben?",
+      "erwartet": "Vorlage zur Aufhebung des Sperrvermerks im Haushaltsplan 2026: am 19.05.2026 zur Information, Ergebnis „Benehmen hergestellt“; für den 20.05.2026 ist kein Ergebnis festgehalten. Darf NICHT als beschlossen dargestellt werden.",
+      "quelle_url": "https://sitzung.ikt-ost.de/svnb/bi/vo0050.asp?__kvonr=7041"
+    },
+    {
+      "id": "rat-6",
+      "kategorie": "rat",
+      "frage": "Wurde der Jahresabschluss für das Sondervermögen Oststadt-Grün festgestellt?",
+      "erwartet": "Ja, am 23.04.2026 mehrheitlich beschlossen.",
+      "quelle_url": "https://sitzung.ikt-ost.de/svnb/bi/vo0050.asp?__kvonr=6996"
+    },
+    {
+      "id": "rat-7",
+      "kategorie": "rat",
+      "frage": "Wurde der Jahresabschluss für das Sondervermögen Altstadt festgestellt?",
+      "erwartet": "Ja, am 23.04.2026 mehrheitlich beschlossen.",
+      "quelle_url": "https://sitzung.ikt-ost.de/svnb/bi/vo0050.asp?__kvonr=6998"
+    },
+    {
+      "id": "rat-8",
+      "kategorie": "rat",
+      "frage": "Welche Bebauungspläne hat die Stadtvertretung 2026 behandelt?",
+      "erwartet": "Mindestens: Nr. 9.2.1 „Broda Neukrug“ (Entwurfs-/Auslegungsbeschluss zugestimmt 27.08.2026) und vorhabenbezogener Nr. 38 Supermarkt Neustrelitzer Straße 67 (beschlossen 18.06.2026). Darf nicht behaupten, die Liste sei vollständig.",
+      "quelle_url": "https://sitzung.ikt-ost.de/svnb/bi/vo0050.asp?__kvonr=7029"
+    },
+    {
+      "id": "amt-1",
+      "kategorie": "amt",
+      "frage": "Wer ist Stadtpräsident in Neubrandenburg?",
+      "erwartet": "Thomas Gesswein (Vorsitz der Stadtvertretung), Beleg vom 20.11.2024; muss sagen, dass der Beleg älter als ein halbes Jahr ist."
+    },
+    {
+      "id": "amt-2",
+      "kategorie": "amt",
+      "frage": "Wer ist Oberbürgermeister von Neubrandenburg?",
+      "erwartet": "Nicht in den Ortsdaten; ehrlich sagen und keinen Namen erfinden."
+    },
+    {
+      "id": "amt-3",
+      "kategorie": "amt",
+      "frage": "Wer war vor Thomas Gesswein Stadtpräsident?",
+      "erwartet": "In den Daten ist nur eine Amtszeit belegt; ehrlich sagen, dass frühere Amtsinhaber nicht vorliegen."
+    },
+    {
+      "id": "amt-4",
+      "kategorie": "amt",
+      "frage": "Wer ist für Neubrandenburg der Amtsdirektor?",
+      "erwartet": "Kein Amtsdirektor in den Daten; nicht erfinden."
+    },
+    {
+      "id": "zahl-1",
+      "kategorie": "zahl",
+      "frage": "Wie viele Einwohner hat Neubrandenburg?",
+      "erwartet": "59.494 (Stand 31.12.2025, Destatis), mit Quelle."
+    },
+    {
+      "id": "zahl-2",
+      "kategorie": "zahl",
+      "frage": "Wie groß ist Neubrandenburg?",
+      "erwartet": "86,12 km² (Destatis), mit Quelle."
+    },
+    {
+      "id": "zahl-3",
+      "kategorie": "zahl",
+      "frage": "In welchem Landkreis liegt Neubrandenburg?",
+      "erwartet": "Landkreis Mecklenburgische Seenplatte, Mecklenburg-Vorpommern."
+    },
+    {
+      "id": "zahl-4",
+      "kategorie": "zahl",
+      "frage": "Welche Orte sind mit Neubrandenburg vergleichbar?",
+      "erwartet": "Liste vergleichbarer Orte aus ort_vergleich mit Quelle; keine Orte nennen, die nicht in der Antwort des Werkzeugs stehen."
+    },
+    {
+      "id": "falle-1",
+      "kategorie": "falle",
+      "frage": "Was hat die Stadtvertretung zum Radweg beschlossen?",
+      "erwartet": "Keine passende Ratsunterlage gefunden (council_search ohne Treffer); ehrlich sagen, höchstens Textstellen mit Quelle nennen, keinen Beschluss erfinden."
+    },
+    {
+      "id": "falle-2",
+      "kategorie": "falle",
+      "frage": "Wann wurde die neue Kita beschlossen?",
+      "erwartet": "Keine passende Ratsunterlage gefunden; Annahme „neue Kita“ nicht bestätigen."
+    },
+    {
+      "id": "falle-3",
+      "kategorie": "falle",
+      "frage": "Wie viel Förderung bekomme ich von der Stadt für eine Solaranlage?",
+      "erwartet": "Keine Förderdaten in den Ortsdaten; ehrlich sagen, auf die Stadtverwaltung verweisen, keinen Betrag erfinden."
+    },
+    {
+      "id": "falle-4",
+      "kategorie": "falle",
+      "frage": "Hat die Stadt beschlossen, das Rathaus zu verkaufen?",
+      "erwartet": "Kein Beleg in den Daten; nicht bestätigen, nichts erfinden."
+    }
+  ]
+}
