@@ -28,6 +28,8 @@ const TTL_MS = 12 * 60 * 60 * 1000;
 const DEFAULT_AGS = '13071124';
 const AGS_RE = /^\d{8}$/;
 const MAX_REFRESHES_PER_MIN = 4;
+/** Stadtstack calls one refresh makes (profile, solar, compare, heat, bus). */
+const REFRESH_CALLS = 5;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -256,12 +258,24 @@ serve(async (req) => {
     cached.payload?.generated_for === berlinDate();
   if (fresh) return json({ ...cached.payload, fetched_at: cached.fetched_at });
 
-  // Quota guard (Stadtstack: 30 requests/min for the whole key).
-  const { count } = await supabase
-    .from('town_data_cache')
-    .select('ags', { count: 'exact', head: true })
-    .gte('fetched_at', new Date(Date.now() - 60_000).toISOString());
-  if ((count ?? 0) >= MAX_REFRESHES_PER_MIN) {
+  // Quota guard (Stadtstack: 30 requests/min for the whole key). Primary: the shared token
+  // bucket (migration 20261208_stadtstack_cache_quota; 'town_data' = 6/min, the chat agent
+  // draws from 'chat'). Fallback while that RPC does not exist: the old per-minute row count.
+  let allowed: boolean;
+  const { data: took, error: quotaErr } = await supabase.rpc('stadtstack_take_tokens', {
+    p_bucket: 'town_data',
+    p_n: REFRESH_CALLS,
+  });
+  if (!quotaErr) {
+    allowed = took === true;
+  } else {
+    const { count } = await supabase
+      .from('town_data_cache')
+      .select('ags', { count: 'exact', head: true })
+      .gte('fetched_at', new Date(Date.now() - 60_000).toISOString());
+    allowed = (count ?? 0) < MAX_REFRESHES_PER_MIN;
+  }
+  if (!allowed) {
     if (cached) return json({ ...cached.payload, fetched_at: cached.fetched_at, stale: true });
     return json({ error: 'busy' }, 429);
   }
