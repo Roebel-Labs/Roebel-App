@@ -2,6 +2,7 @@
 // Bearer token; a 401 clears it, re-signs once and retries. JSON calls time out after 20 s because
 // React Native's fetch never does on its own; the SSE send has no timeout (caller aborts).
 import { getApiBaseUrl, type SigningAccount } from '@/lib/signed-request';
+import { getPlacePrefsSnapshot } from '@/lib/place-prefs';
 import { clearChatSession, ensureChatSession, ChatSessionError } from './session';
 import { consumeSSEResponse, postSSE, type ChatStreamEvent } from './stream';
 import type { BotAvatarSpec, CalendarContextEvent, ChatBot, ChatMessage, ChatThread } from './types';
@@ -53,6 +54,8 @@ export interface SendMessageBody {
   partTypes?: string[];
   /** Account the app is switched to (personal or org) — agents publish in its name. */
   activeAccountId?: string;
+  /** Heimatort AGS: the server answers as that place's assistant (behind place_agents_enabled). */
+  placeAgs?: string;
 }
 
 export interface ChatFile {
@@ -330,7 +333,9 @@ export function sendThreadMessage(
   onEvent: (event: ChatStreamEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  return streamPost(account, `/api/chat/threads/${enc(threadId)}/messages`, body, onEvent, signal);
+  const homeAgs = getPlacePrefsSnapshot().homeAgs;
+  const withPlace = !body.placeAgs && homeAgs && /^\d{8}$/.test(homeAgs) ? { ...body, placeAgs: homeAgs } : body;
+  return streamPost(account, `/api/chat/threads/${enc(threadId)}/messages`, withPlace, onEvent, signal);
 }
 
 /** Shared SSE POST: same event types, same error mapping, same synthetic `stream_closed`. */
