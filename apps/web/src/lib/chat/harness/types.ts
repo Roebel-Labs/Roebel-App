@@ -68,6 +68,8 @@ export interface HarnessTurn {
   recentParts?: ChatPart[];
   /** Parts emitted so far in this turn (same array emitPart pushes into). */
   emitted?: ChatPart[];
+  /** Stadtstack calls made in this turn (place pack; capped at MAX_CALLS_PER_TURN). */
+  stadtstackCalls?: { calls: number };
   /**
    * Live part update (images pack): replaces the emitted part with the same live
    * key (generated_image by imageId) — or attaches it — and streams it to the app

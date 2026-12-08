@@ -17,10 +17,11 @@ import * as images from "./images";
 import * as media from "./media";
 import * as eventRequests from "./event-requests";
 import * as reports from "./reports";
+import * as place from "./place";
 import * as persona from "../../persona/runtime";
 
 const PACKS: { register: (registry: ToolRegistry) => void }[] = [
-  chat, memory, roebelRead, userPrivate, schedule, web, actionsTest, tasks, connectors, actions, mittagstisch, money, images, media, eventRequests, reports, persona,
+  chat, memory, roebelRead, userPrivate, schedule, web, actionsTest, tasks, connectors, actions, mittagstisch, money, images, media, eventRequests, reports, place, persona,
 ];
 
 export function registerAllPacks(registry: ToolRegistry): void {
