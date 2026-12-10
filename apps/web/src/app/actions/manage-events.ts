@@ -22,6 +22,10 @@ export async function approveEvent(eventId: string) {
       .select()
 
     if (error) {
+      // events_approved_only_roebel: only Röbel events may be approved (the Röbel App lists every approved event).
+      if (error.code === "23514") {
+        return { success: false, error: "Nur Events in Röbel können freigegeben werden." }
+      }
       console.error("Database error approving event:", error)
       return { success: false, error: "Failed to approve event. Please try again." }
     }

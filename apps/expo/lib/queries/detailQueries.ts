@@ -9,6 +9,7 @@
  */
 import { queryClient } from '@/lib/query-client';
 import { supabase } from '@/lib/supabase';
+import { ROEBEL_AGS } from '@/lib/town-data';
 import { trackListingView } from '@/lib/supabase-marketplace';
 import { recordView } from '@/lib/supabase-event-views';
 import { logEventView } from '@/lib/firebase';
@@ -19,7 +20,13 @@ export const listingDetailKey = (id: string) => ['listing-detail', id] as const;
 
 /** One event; null when the row does not exist (or is hidden by RLS). Network/DB errors throw. */
 export async function fetchEventDetail(id: string): Promise<EventRecord | null> {
-  const { data, error } = await supabase.from('events').select('*').eq('id', id).maybeSingle();
+  // Röbel App: events from other towns (Ortis town agents) never open here, not even via a link.
+  const { data, error } = await supabase
+    .from('events')
+    .select('*')
+    .eq('id', id)
+    .eq('place_ags', ROEBEL_AGS)
+    .maybeSingle();
   if (error) throw error;
   return (data as EventRecord | null) ?? null;
 }
