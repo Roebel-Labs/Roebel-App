@@ -1,0 +1,12 @@
+[Unit]
+Description=Roebel daily cron event-sources (04:30 UTC)
+
+[Timer]
+Unit=roebel-daily-cron@event-sources.service
+OnCalendar=*-*-* 04:30:00
+Timezone=UTC
+AccuracySec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

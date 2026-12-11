@@ -1,0 +1,12 @@
+[Unit]
+Description=Roebel weekly cron newsletter-draft (Friday 06:00 UTC)
+
+[Timer]
+Unit=roebel-daily-cron@newsletter-draft.service
+OnCalendar=Fri *-*-* 06:00:00
+Timezone=UTC
+AccuracySec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

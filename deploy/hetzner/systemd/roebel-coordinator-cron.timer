@@ -1,0 +1,12 @@
+[Unit]
+Description=Roebel coordinator finalize-pending (every 15 minutes)
+
+[Timer]
+Unit=roebel-coordinator-cron.service
+OnCalendar=*:0/15:00
+Timezone=UTC
+AccuracySec=15s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

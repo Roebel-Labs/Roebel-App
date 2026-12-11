@@ -1,3 +1,6 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 // Every published mini app is served on its own subdomain of this apex domain
 // (https://<slug>.roebel.site — the chatgpt.site / lovable.site pattern). The
 // domain + wildcard *.roebel.site are attached to this Vercel project. Keep the
@@ -235,5 +238,15 @@ const nextConfig = {
     ];
   },
 };
+
+// Self-hosted image only. Vercel does not set NEXT_OUTPUT, so its build keeps
+// the default serverless output and the default file-tracing root. Setting
+// outputFileTracingRoot on the Vercel path would change which files the
+// function bundler includes.
+if (process.env.NEXT_OUTPUT === "standalone") {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  nextConfig.output = "standalone";
+  nextConfig.outputFileTracingRoot = repoRoot;
+}
 
 export default nextConfig;

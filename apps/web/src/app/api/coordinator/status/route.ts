@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { COORDINATOR_BASE_URL } from "@/lib/maci-config";
+import { coordinatorBaseUrl } from "@/lib/maci-config";
 
 export const runtime = "nodejs";
 // Always hit the coordinator live; never serve a cached status.
@@ -17,7 +17,7 @@ export async function GET() {
   const ctrl = new AbortController();
   const timeout = setTimeout(() => ctrl.abort(), 15_000);
   try {
-    const res = await fetch(`${COORDINATOR_BASE_URL}/status`, {
+    const res = await fetch(`${coordinatorBaseUrl()}/status`, {
       cache: "no-store",
       signal: ctrl.signal,
     });
