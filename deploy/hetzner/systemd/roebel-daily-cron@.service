@@ -1,0 +1,13 @@
+[Unit]
+Description=Roebel daily web cron %i (local web container)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/roebel/daily-cron.env
+ExecStart=/usr/local/lib/roebel-hetzner/roebel-daily-cron.sh %i
+# Longest route maxDuration is 300s; curl --max-time is 315s.
+TimeoutStartSec=330
+Nice=10
+SyslogIdentifier=roebel-daily-cron

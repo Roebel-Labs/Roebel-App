@@ -1,3 +1,7 @@
+# Still the live deployment of the Röbel issuer. The Hetzner successor is the
+# `roebel-id` service (profile `identity`) in deploy/hetzner/. See
+# docs/hetzner-deploy.md. Do not delete this file until id.roebel.app has
+# moved and a login against the new host has succeeded.
 app = "roebel-id"
 primary_region = "fra"
 

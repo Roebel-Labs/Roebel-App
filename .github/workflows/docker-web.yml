@@ -1,0 +1,81 @@
+name: Web image
+
+# Build the self-hosted Next.js image and push it to GHCR.
+# Vercel deploys are unchanged: this workflow does not run on pull requests,
+# and it never sets anything Vercel reads.
+#
+# The webpack production build needs several gigabytes of RAM. ubuntu-latest
+# is 7 GB; if the job is OOM-killed, rerun it on a larger runner. The same
+# compile has OOM'd an 8 GB Vercel builder before the memory settings in
+# apps/web/next.config.mjs.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".npmrc"
+      - ".dockerignore"
+      - ".github/workflows/docker-web.yml"
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: docker-web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Image name
+        id: image
+        run: |
+          repo=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          echo "name=ghcr.io/${repo}/web" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.image.outputs.name }}:${{ github.sha }}
+            ${{ steps.image.outputs.name }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_SUPABASE_URL=${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+            NEXT_PUBLIC_TEMPLATE_CLIENT_ID=${{ vars.NEXT_PUBLIC_TEMPLATE_CLIENT_ID }}
+            NEXT_PUBLIC_GNOSIS_BUNDLER_URL=${{ vars.NEXT_PUBLIC_GNOSIS_BUNDLER_URL || '/api/bundler' }}
+            NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=${{ vars.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
+            NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL }}
+            NEXT_PUBLIC_APP_ORIGIN=${{ vars.NEXT_PUBLIC_APP_ORIGIN }}
+            NEXT_PUBLIC_WEB_BASE_URL=${{ vars.NEXT_PUBLIC_WEB_BASE_URL }}
+            NEXT_PUBLIC_BASE_URL=${{ vars.NEXT_PUBLIC_BASE_URL }}
+            NEXT_PUBLIC_COORDINATOR_BASE_URL=${{ vars.NEXT_PUBLIC_COORDINATOR_BASE_URL }}
+            NEXT_PUBLIC_WORKSPACE_BASE_URL=${{ vars.NEXT_PUBLIC_WORKSPACE_BASE_URL }}
+            NEXT_PUBLIC_CHAT_BASE_URL=${{ vars.NEXT_PUBLIC_CHAT_BASE_URL }}
+            NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN=${{ vars.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}

@@ -1,0 +1,12 @@
+[Unit]
+Description=Roebel daily cron story-outreach (08:00 UTC)
+
+[Timer]
+Unit=roebel-daily-cron@story-outreach.service
+OnCalendar=*-*-* 08:00:00
+Timezone=UTC
+AccuracySec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

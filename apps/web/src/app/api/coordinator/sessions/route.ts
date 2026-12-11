@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { coordinatorBaseUrl } from "@/lib/maci-config";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   verifyIsFounder,
@@ -59,8 +60,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const coordinatorBaseUrl =
-    process.env.COORDINATOR_BASE_URL ?? "https://roebel-maci-coordinator.fly.dev";
   const finalizeToken = process.env.COORDINATOR_FINALIZE_TOKEN;
   if (!finalizeToken) {
     return NextResponse.json(
@@ -71,7 +70,7 @@ export async function POST(request: NextRequest) {
 
   let fwRes: Response;
   try {
-    fwRes = await fetch(`${coordinatorBaseUrl}/sessions`, {
+    fwRes = await fetch(`${coordinatorBaseUrl()}/sessions`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

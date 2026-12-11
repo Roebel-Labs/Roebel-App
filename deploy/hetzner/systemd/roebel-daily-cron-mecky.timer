@@ -1,0 +1,12 @@
+[Unit]
+Description=Roebel daily cron mecky (06:00 UTC)
+
+[Timer]
+Unit=roebel-daily-cron@mecky.service
+OnCalendar=*-*-* 06:00:00
+Timezone=UTC
+AccuracySec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

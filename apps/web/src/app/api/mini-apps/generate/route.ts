@@ -17,7 +17,7 @@
  * }
  * Response: raw text stream of the HTML document.
  */
-import { waitUntil } from "@vercel/functions";
+import { after } from "next/server";
 import { streamText, type ModelMessage } from "ai";
 import { z } from "zod";
 import { buildHtmlSystemPrompt, buildIterationSuffix } from "@/lib/miniapp/ai/htmlPrompt";
@@ -32,7 +32,7 @@ import { analyzeImagesForBrief } from "@/lib/miniapp/ai/vision";
 // Vision may use 75s of that. A short default generation (GLM thinking off,
 // no images) can finish in the rest. Stark/hard thinking, Claude's adaptive
 // thinking, or a long document (maxOutputTokens 64000) often cannot: at 300s
-// Vercel ends the invocation, including waitUntil.
+// Vercel ends the invocation, including work scheduled with after().
 export const maxDuration = 300;
 export const runtime = "nodejs";
 
@@ -283,7 +283,10 @@ export async function POST(request: Request) {
 
   // Keep the invocation alive to job completion even when the client
   // disconnects (laptop sleep / tab close) — the editor resumes via the job.
-  waitUntil(work);
+  // next/server after() is the portable equivalent of @vercel/functions
+  // waitUntil: Vercel implements it with waitUntil, the standalone Node
+  // server runs it after the response is sent.
+  after(work);
 
   return new Response(stream, {
     headers: {

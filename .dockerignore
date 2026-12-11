@@ -1,0 +1,18 @@
+# Build context is the repository root (docker build -f apps/web/Dockerfile).
+.git
+**/.git
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+coverage
+.superpowers
+.worktrees
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.mobileprovision
+*.mov
+*.mp4

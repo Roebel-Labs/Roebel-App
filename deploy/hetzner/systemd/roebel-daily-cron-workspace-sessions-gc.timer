@@ -1,0 +1,12 @@
+[Unit]
+Description=Roebel daily cron workspace-sessions-gc (03:00 UTC)
+
+[Timer]
+Unit=roebel-daily-cron@workspace-sessions-gc.service
+OnCalendar=*-*-* 03:00:00
+Timezone=UTC
+AccuracySec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

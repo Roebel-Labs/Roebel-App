@@ -1,0 +1,114 @@
+# Hetzner box. Default `docker compose up` is Caddy + the web image only.
+# Identity and the MACI coordinator stay behind profiles so they are not
+# built or started until the cutover in docs/hetzner-deploy.md.
+#
+# Fly configs (apps/roebel-id/fly.toml, fly.ortis.toml, apps/coordinator/fly.toml)
+# stay the live deployment until that cutover.
+
+name: roebel
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:-support@roebel.app}
+      WEB_HOSTS: ${WEB_HOSTS:-localhost}
+    volumes:
+      - ${CADDYFILE:-./Caddyfile}:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+
+  web:
+    image: ${WEB_IMAGE:-ghcr.io/roebel-labs/roebel-app/web:latest}
+    restart: unless-stopped
+    env_file:
+      - path: ./env/web.env
+        required: false
+    environment:
+      HOSTNAME: "0.0.0.0"
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
+        NEXT_PUBLIC_TEMPLATE_CLIENT_ID: ${NEXT_PUBLIC_TEMPLATE_CLIENT_ID:-}
+        NEXT_PUBLIC_GNOSIS_BUNDLER_URL: ${NEXT_PUBLIC_GNOSIS_BUNDLER_URL:-/api/bundler}
+        NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${NEXT_PUBLIC_GOOGLE_MAPS_API_KEY:-}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-}
+        NEXT_PUBLIC_APP_ORIGIN: ${NEXT_PUBLIC_APP_ORIGIN:-}
+        NEXT_PUBLIC_WEB_BASE_URL: ${NEXT_PUBLIC_WEB_BASE_URL:-}
+        NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL:-}
+        NEXT_PUBLIC_COORDINATOR_BASE_URL: ${NEXT_PUBLIC_COORDINATOR_BASE_URL:-}
+        NEXT_PUBLIC_WORKSPACE_BASE_URL: ${NEXT_PUBLIC_WORKSPACE_BASE_URL:-}
+        NEXT_PUBLIC_CHAT_BASE_URL: ${NEXT_PUBLIC_CHAT_BASE_URL:-}
+        NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN: ${NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN:-}
+
+  roebel-id:
+    profiles: ["identity"]
+    restart: unless-stopped
+    build:
+      context: ../../apps/roebel-id
+      dockerfile: Dockerfile
+    env_file:
+      - path: ./env/roebel-id.env
+        required: true
+    expose:
+      - "3010"
+
+  ortis-id:
+    profiles: ["identity"]
+    restart: unless-stopped
+    build:
+      context: ../../apps/roebel-id
+      dockerfile: Dockerfile
+    env_file:
+      - path: ./env/ortis-id.env
+        required: true
+    expose:
+      - "3010"
+
+  coordinator:
+    profiles: ["coordinator"]
+    restart: unless-stopped
+    build:
+      context: ../../apps/coordinator
+      dockerfile: Dockerfile
+    env_file:
+      - path: ./env/coordinator.env
+        required: true
+    volumes:
+      - coordinator_proofs:/app/proofs
+    ports:
+      # Loopback only. Attester browsers use https://coordinator.roebel.app
+      # via Caddyfile.services once that name points here. The finalize
+      # timer posts to this port and does not need the public name.
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  caddy_data:
+  caddy_config:
+  coordinator_proofs:

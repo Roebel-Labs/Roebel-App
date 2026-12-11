@@ -1,5 +1,6 @@
 // Credential register configuration (server). Relative imports only: loaded by `npx tsx --test`.
 import { isAddress, type Address } from "viem";
+import { resolveSiteOrigin } from "../site-url";
 
 /** A prepared action waits this long for the phone, then expires (owner default: 7 days). */
 export const ACTION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -18,6 +19,5 @@ export function registryConfig(
 
 /** Public origin used in metadata URIs and invitation links (no trailing slash). */
 export function publicBaseUrl(env: Record<string, string | undefined> = process.env): string {
-  const raw = env.NEXT_PUBLIC_SITE_URL?.trim();
-  return (raw || DEFAULT_PUBLIC_BASE_URL).replace(/\/+$/, "");
+  return resolveSiteOrigin(env) || DEFAULT_PUBLIC_BASE_URL;
 }
