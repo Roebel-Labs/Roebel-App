@@ -1,4 +1,7 @@
 # Fly.io app for the Roebel MACI coordinator.
+# Still the live deployment. The Hetzner successor is the `coordinator`
+# compose profile in deploy/hetzner/ (docs/hetzner-deploy.md). Do not delete
+# this file until that cutover has finished a real tally and Fly is drained.
 # Region fra (Frankfurt) for latency to German users.
 #
 # Memory: 4 GB. ZK proof generation for MACI v2 batches needs ~3 GB peak; 4 GB

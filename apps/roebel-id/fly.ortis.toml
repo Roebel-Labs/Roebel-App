@@ -9,6 +9,10 @@
 # relying party resolve, not Nextcloud specifically). See README.md "Running a second instance
 # for another community" for the full standing-up procedure: fly apps create, fresh JWKS,
 # fly secrets set, fly deploy -c fly.ortis.toml, fly certs add.
+# Still the live deployment of the Ortis issuer (same image, own Fly app).
+# The Hetzner successor is the `ortis-id` service (profile `identity`) in
+# deploy/hetzner/. See docs/hetzner-deploy.md. Do not delete this file until
+# id.ortis.app has moved and a login against the new host has succeeded.
 app = "ortis-id"
 primary_region = "fra"
 

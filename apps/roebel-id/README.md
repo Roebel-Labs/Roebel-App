@@ -305,6 +305,15 @@ Once DNS + cert are live and the Ortis app redeploys with that issuer, the
 login flow for Ortis runs entirely against `id.ortis.app` — the address bar
 never shows `id.roebel.app`.
 
+## Hetzner (prepared, not the live host)
+
+Fly remains the deployment that serves `id.roebel.app` and `id.ortis.app`.
+`deploy/hetzner/docker-compose.yml` can run this same Dockerfile as two
+services (`roebel-id`, `ortis-id`) behind Caddy, with separate env files and
+separate JWKS. The cutover, DNS, and rollback steps are in
+[`docs/hetzner-deploy.md`](../../docs/hetzner-deploy.md). Nothing in this
+directory's Fly config changes until that runbook says to drain Fly.
+
 ## Architecture
 
 - **Auth flow:** Nextcloud → OIDC authorize → Gnosis contract check (CitizenNFTv2) → sign & return ID token

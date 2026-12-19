@@ -1,0 +1,14 @@
+# Web only. Used until DNS for the identity and coordinator hosts moves here.
+# WEB_HOSTS defaults to localhost so a first boot does not ask Let's Encrypt
+# for www.roebel.app while that name still points at Vercel.
+#
+# Wildcard mini-app hosts (*.roebel.site) need a DNS-01 challenge. They are
+# not in this file. Keep them on Vercel until a DNS provider module is added.
+{
+	email {$ACME_EMAIL:support@roebel.app}
+}
+
+{$WEB_HOSTS:localhost} {
+	encode gzip
+	reverse_proxy web:3000
+}

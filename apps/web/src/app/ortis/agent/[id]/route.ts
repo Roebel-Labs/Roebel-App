@@ -1,9 +1,10 @@
 // Public share page of an Ortis agent character ("Teilen" in Ortis Studio): the picture on its colour, the name
 // the person gave it, and a link preview (card.png). Only the character id and an optional display name come in.
 import { characterArt, characterById, characterRoleLine } from "@/lib/chat/agent/characters";
+import { resolveSiteOrigin } from "@/lib/site-url";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-const origin = () => (process.env.NEXT_PUBLIC_SITE_URL || "https://www.roebel.app").replace(/\/$/, "");
+const origin = () => resolveSiteOrigin();
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

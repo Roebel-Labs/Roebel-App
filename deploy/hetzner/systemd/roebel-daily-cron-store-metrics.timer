@@ -1,0 +1,12 @@
+[Unit]
+Description=Roebel daily cron store-metrics (07:00 UTC)
+
+[Timer]
+Unit=roebel-daily-cron@store-metrics.service
+OnCalendar=*-*-* 07:00:00
+Timezone=UTC
+AccuracySec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

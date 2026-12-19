@@ -1,7 +1,7 @@
 // Background-generation job persistence for the AI Mini App Builder.
 //
 // A generation survives the client: the generate route streams AND mirrors its
-// progress into a state file, kept running after a disconnect via waitUntil.
+// progress into a state file, kept running after a disconnect via after().
 // The editor stores the jobId in its session; after laptop sleep / reload /
 // device switch it resumes from GET /api/mini-apps/generate/status.
 //

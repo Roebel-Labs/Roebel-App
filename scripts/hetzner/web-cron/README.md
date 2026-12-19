@@ -5,7 +5,10 @@ reject any cron that runs more than once per day, so those jobs now run here,
 on the relay node (see `docs/STATE_OF_THE_NETIZEN_NODE.md`). The runner is installed to
 `/usr/local/lib/roebel-web-cron/`, not under `/opt/netizen/roebel/`: `netizen up`
 rsyncs that bundle dir with `--delete` and would erase it.
-Daily and weekly crons stay on Vercel.
+Daily and weekly crons stay on Vercel until the cutover in
+[`docs/hetzner-deploy.md`](../../../docs/hetzner-deploy.md). The opt-in timers
+for those schedules live in `deploy/hetzner/` and do nothing unless
+`ENABLE_DAILY_CRONS=1`, so they cannot double-run beside Vercel.
 
 Each timer starts `roebel-web-cron@<job>.service`, which runs
 `roebel-web-cron.sh`. The script sends the method the route implements.

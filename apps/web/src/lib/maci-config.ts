@@ -10,6 +10,9 @@
 import { getContract } from "thirdweb";
 import { gnosis } from "@/lib/gnosis";
 import { client } from "@/app/client";
+import { coordinatorBaseUrl } from "@/lib/coordinator-url";
+
+export { coordinatorBaseUrl };
 
 // ----- live infrastructure on Gnosis mainnet (v2 Sybil-hardened, 2026-06-25) -----
 
@@ -82,7 +85,7 @@ export const GOVERNOR_PARAMS_SNAPSHOT = {
 
 // ----- coordinator service URL -----
 
-export const COORDINATOR_BASE_URL = "https://roebel-maci-coordinator.fly.dev";
+export const COORDINATOR_BASE_URL = coordinatorBaseUrl();
 
 // ----- archived addresses (rotation history) -----
 

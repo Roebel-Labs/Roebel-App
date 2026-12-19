@@ -1,0 +1,13 @@
+[Unit]
+Description=Roebel coordinator finalize-pending
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/roebel/coordinator-cron.env
+ExecStart=/usr/local/lib/roebel-hetzner/roebel-coordinator-cron.sh
+# curl --max-time 90 plus three retries.
+TimeoutStartSec=150
+Nice=10
+SyslogIdentifier=roebel-coordinator-cron

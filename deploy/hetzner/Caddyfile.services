@@ -1,0 +1,31 @@
+# Cutover file. Mount it (CADDYFILE=./Caddyfile.services) only when:
+#   - the identity profile is up (roebel-id, ortis-id)
+#   - the coordinator profile is up
+#   - DNS for every hostname below points at this VPS
+# Asking Let's Encrypt for a name that still points at Fly or Vercel fails
+# the challenge and does not move traffic.
+#
+# *.roebel.site is intentionally absent (needs DNS-01). See docs/hetzner-deploy.md.
+{
+	email {$ACME_EMAIL:support@roebel.app}
+}
+
+{$WEB_HOSTS:www.roebel.app, roebel.app} {
+	encode gzip
+	reverse_proxy web:3000
+}
+
+id.roebel.app {
+	encode gzip
+	reverse_proxy roebel-id:3010
+}
+
+id.ortis.app {
+	encode gzip
+	reverse_proxy ortis-id:3010
+}
+
+coordinator.roebel.app {
+	encode gzip
+	reverse_proxy coordinator:8080
+}

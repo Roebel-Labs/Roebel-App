@@ -10,8 +10,8 @@ import { GlobalAutoConnect } from "@/components/app/GlobalAutoConnect";
 import { GlobalAppDownloadSheet } from "@/components/app/GlobalAppDownloadSheet";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { AccountProvider } from "@/lib/context/AccountContext";
-import { Analytics } from "@vercel/analytics/react";
 import { RecordModeNotice } from "@/components/RecordModeNotice";
+import { VercelAnalytics } from "@/components/analytics/VercelAnalytics";
 
 export const metadata: Metadata = {
   title: "Röbel App",
@@ -49,7 +49,7 @@ export default function RootLayout({
               <GlobalAppDownloadSheet />
               <Toaster />
               <Sonner position="top-right" richColors />
-              <Analytics />
+              <VercelAnalytics />
             </AccountProvider>
           </ThirdwebProvider>
         </ThemeProvider>

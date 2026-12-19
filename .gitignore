@@ -7,6 +7,9 @@ node_modules/
 .env.*
 !.env.example
 !.env.staging.example
+# Hetzner runtime env (examples stay tracked)
+deploy/hetzner/env/*.env
+!deploy/hetzner/env/*.env.example
 
 # Build outputs
 .next/

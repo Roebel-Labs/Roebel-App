@@ -1,0 +1,12 @@
+[Unit]
+Description=Roebel weekly cron app-update-draft (Thursday 05:00 UTC)
+
+[Timer]
+Unit=roebel-daily-cron@app-update-draft.service
+OnCalendar=Thu *-*-* 05:00:00
+Timezone=UTC
+AccuracySec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

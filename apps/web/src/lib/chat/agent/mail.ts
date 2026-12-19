@@ -3,6 +3,7 @@
 // Off until both RESEND_API_KEY and ORTIS_MAIL_DOMAIN are set (the domain must be
 // verified for sending and receiving at the mail provider).
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { resolveSiteOrigin } from "../../site-url";
 import type { ChatMessage } from "../types";
 import { agentBot, findProfile, getAgentProfile, patchProfileRaw } from "./profile";
 import type { AgentProfileRow } from "./profile";
@@ -71,7 +72,7 @@ export function mailImageOf(bot: Pick<BotRow, "avatar">): string | null {
 
 export interface MailFooter { name: string; address: string; image?: string | null }
 
-const siteOrigin = (): string => (process.env.NEXT_PUBLIC_SITE_URL || "https://www.roebel.app").replace(/\/$/, "");
+const siteOrigin = (): string => resolveSiteOrigin();
 
 /** The assistant's signature, like a colleague's: picture, name, and what you can do from here. */
 export function footerHtml(f: MailFooter): string {

@@ -1,0 +1,12 @@
+[Unit]
+Description=Roebel daily cron mini-apps-reindex (05:00 UTC)
+
+[Timer]
+Unit=roebel-daily-cron@mini-apps-reindex.service
+OnCalendar=*-*-* 05:00:00
+Timezone=UTC
+AccuracySec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
